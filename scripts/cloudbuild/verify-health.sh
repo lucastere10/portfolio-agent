@@ -18,13 +18,15 @@ TOKEN="$(gcloud auth print-identity-token \
   --impersonate-service-account="${WEB_SA}" \
   --audiences="${AGENT_URL}")"
 
+# Plain bash: the cloud-sdk:slim image no longer has python3.
+is_healthy() {
+  [[ "$1" =~ \"status\":[[:space:]]*\"ok\" ]] &&
+    [[ "$1" =~ \"llm_configured\":[[:space:]]*true ]]
+}
+
 for attempt in $(seq 1 30); do
   if RESPONSE="$(curl -sf -H "Authorization: Bearer ${TOKEN}" "${AGENT_URL}/health")"; then
-    if python3 -c "
-import json, sys
-data = json.loads(sys.argv[1])
-sys.exit(0 if data.get('status') == 'ok' and data.get('llm_configured') is True else 1)
-" "${RESPONSE}"; then
+    if is_healthy "${RESPONSE}"; then
       echo "${RESPONSE}"
       echo "Agent health check passed"
       exit 0
