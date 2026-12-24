@@ -8,6 +8,7 @@ from typing import Literal
 from src.orchestration.hints import (
     BOUNDARY_HINTS,
     FOLLOW_UP_MARKERS,
+    HIRE_PHRASES,
     INTRO_GREETINGS,
     INTRO_PHRASES,
     LEARNING_HINTS,
@@ -20,6 +21,7 @@ from src.tools.search import is_portfolio_browse_query
 Intent = Literal[
     "intro",
     "boundary",
+    "hire",
     "overview",
     "recommend",
     "learning",
@@ -44,6 +46,11 @@ def wants_learning_path(query: str) -> bool:
 def is_signature_project_query(query: str) -> bool:
     lowered = query.lower()
     return any(p in lowered for p in SIGNATURE_PROJECT_PHRASES)
+
+
+def is_hire_query(query: str) -> bool:
+    lowered = query.lower()
+    return any(p in lowered for p in HIRE_PHRASES)
 
 
 def is_recommend_query(query: str) -> bool:
@@ -71,7 +78,7 @@ def is_boundary_query(query: str) -> bool:
     return any(h in lowered for h in BOUNDARY_HINTS)
 
 
-def _has_strong_domain_signal(query: str) -> bool:
+def has_domain_signal(query: str) -> bool:
     from src.tools.search import domain_keyword_tokens
 
     return bool(_tokenize(query) & domain_keyword_tokens())
@@ -86,7 +93,7 @@ def is_intro_query(query: str) -> bool:
         return False
     if tokens <= INTRO_GREETINGS:
         return True
-    if len(tokens) <= 3 and bool(tokens & INTRO_GREETINGS) and not _has_strong_domain_signal(
+    if len(tokens) <= 3 and bool(tokens & INTRO_GREETINGS) and not has_domain_signal(
         query
     ):
         return True
@@ -97,6 +104,8 @@ def classify_intent(query: str) -> Intent:
     """Classify user query. Order is significant."""
     if is_boundary_query(query):
         return "boundary"
+    if is_hire_query(query):
+        return "hire"
     if is_signature_project_query(query):
         return "domain"
     # Opinion / pick-one before browse (e.g. "seus projetos… favorito?")
@@ -110,6 +119,6 @@ def classify_intent(query: str) -> Intent:
         return "follow_up"
     if is_intro_query(query):
         return "intro"
-    if _has_strong_domain_signal(query):
+    if has_domain_signal(query):
         return "domain"
     return "other"

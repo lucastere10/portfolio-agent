@@ -6,7 +6,7 @@ Documento canônico de evolução do agent conversacional: conhecimento derivado
 
 **Fonte relacionada:** [`AGENTS.md`](../AGENTS.md) · [`.cursor/rules/`](../.cursor/rules/) · docs irmãos neste diretório.
 
-O site editorial vive em **`portfolio/content/**`**. Este repositório consome (e, a partir de A1, gera) a KB — não é a fonte editorial.
+O site editorial vive em **`portfolio-web/content/**`**. Este repositório consome (e, a partir de A1, gera) a KB — não é a fonte editorial.
 
 ---
 
@@ -14,7 +14,7 @@ O site editorial vive em **`portfolio/content/**`**. Este repositório consome (
 
 | Tema | Escolha |
 |------|---------|
-| Fonte editorial | `portfolio/content/**` (MDX + `meta.json`) |
+| Fonte editorial | `portfolio-web/content/**` (MDX + `meta.json`) |
 | KB do agent | Artefato **derivado** em `src/knowledge_base/data/` — não editar “na mão” após A1 |
 | Stack | FastAPI + Google ADK + catálogo in-memory |
 | Vector DB / embeddings | **Fora** desta wave (A0–A5) |
@@ -90,7 +90,7 @@ portfolio-agent/
 
 ```mermaid
 flowchart LR
-  content["portfolio/content"] --> sync["generate-kb"]
+  content["portfolio-web/content"] --> sync["generate-kb"]
   sync --> kb["agent KB JSON"]
   kb --> retrieve["retrieval top 1-2"]
   retrieve --> ctx["compact context"]
@@ -200,7 +200,7 @@ D0 (docs)
 **Feito:**
 
 1. `KBEntry` + `ProjectDetail` com `decisions`, `tradeoffs`, `implementation`, `narrative`
-2. [`scripts/generate_kb.py`](../scripts/generate_kb.py) (`PORTFOLIO_CONTENT_DIR` / sibling `../portfolio/content`; `--check`)
+2. [`scripts/generate_kb.py`](../scripts/generate_kb.py) (`PORTFOLIO_CONTENT_DIR` / sibling `../portfolio-web/content`; `--check`)
 3. Regenerados `projects`, `personal_projects`, `labs`, `profile`, `skills`
 4. Personal: overview/highlights/features/technicalNotes mapeados
 5. Labs com `narrative`; work com decisions/tradeoffs/implementation

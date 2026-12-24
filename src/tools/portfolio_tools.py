@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from google.adk.tools import ToolContext
+
 from src.tools.search import generate_learning_path, get_project, search_projects
 
 
@@ -27,7 +29,7 @@ def search_portfolio(
     return [r.model_dump() for r in results]
 
 
-def get_portfolio_item(project_id: str) -> dict:
+def get_portfolio_item(project_id: str, tool_context: ToolContext) -> dict:
     """
     Get full details for a specific project or lab by ID.
 
@@ -40,7 +42,10 @@ def get_portfolio_item(project_id: str) -> dict:
     entry = get_project(project_id)
     if entry is None:
         return {"error": f"Item '{project_id}' not found in the portfolio catalog."}
-    return entry.model_dump()
+    details = entry.model_dump(exclude={"pt", "tags", "categories", "difficulty"})
+    if tool_context.state.get("response_lang", "pt") == "pt":
+        details.update({k: v for k, v in entry.pt.model_dump().items() if v})
+    return details
 
 
 def build_learning_path(query: str, limit: int = 6) -> list[dict]:

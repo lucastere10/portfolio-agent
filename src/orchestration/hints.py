@@ -40,6 +40,9 @@ BROWSE_PHRASES_EN = (
     "my portfolio",
     "what projects do you",
     "which projects do you",
+    "which of your projects",
+    "which projects use",
+    "what projects use",
     "any personal projects",
 )
 
@@ -93,17 +96,20 @@ RECOMMEND_PHRASES = (
     "pick a project",
 )
 
-RECOMMEND_CURATED_ORDER = (
+# AI products first: it is the work the site leads with.
+PERSONAL_ORDER = ("passanota", "astra", "drop", "portfolio-agent", "quark")
+
+RECOMMEND_CURATED_ORDER = ("ai-agents-adk", *PERSONAL_ORDER)
+
+OVERVIEW_ORDER = (
     "ai-agents-adk",
-    "quark",
-    "drop",
+    "ai-delivery-workspace",
     "passanota",
+    "drop",
     "astra",
+    "payment-integration-platform",
+    "portfolio-agent",
 )
-
-RECOMMEND_PERSONAL_ORDER = ("quark", "drop", "passanota", "astra")
-
-OVERVIEW_PERSONAL_ORDER = ("drop", "quark", "passanota", "astra")
 
 LEARNING_HINTS = frozenset(
     {
@@ -148,6 +154,8 @@ PERSONAL_TYPE_HINTS = (
     "quark",
     "passanota",
     "drop",
+    "agente do portfólio",
+    "portfolio agent",
     "pessoal",
     "personal",
     "open-source",
@@ -223,6 +231,31 @@ SHORT_FOLLOW_WORDS = frozenset(
     {"e", "sim", "não", "nao", "ok", "certo", "entendi", "isso", "esse", "essa"}
 )
 
+# "Why you?": the answer is what the site promises, with proof.
+HIRE_PHRASES = (
+    "te contratar",
+    "contratar você",
+    "contratar voce",
+    "contratar o lucas",
+    "contratar vc",
+    "por que você e não",
+    "te diferencia",
+    "seu diferencial",
+    "seus diferenciais",
+    "seus pontos fortes",
+    "seu ponto forte",
+    "hire you",
+    "hire lucas",
+    "hire him",
+    "makes you different",
+    "sets you apart",
+    "your strengths",
+    "why you",
+)
+
+# One case about access and one about failure: what makes a system reliable.
+HIRE_PROOF_ORDER = ("ai-agents-adk", "payment-integration-platform")
+
 BOUNDARY_HINTS = (
     "salário",
     "salario",
@@ -230,9 +263,25 @@ BOUNDARY_HINTS = (
     "freela",
     "freelance",
     "disponibilidade",
+    "disponível para",
+    "disponivel para",
+    "are you available",
+    "open to work",
     "availability",
     "quanto cobra",
     "how much do you charge",
+    "anos de experiência",
+    "anos de experiencia",
+    "years of experience",
+    "senioridade",
+    "seniority",
+    "onde você trabalha",
+    "onde voce trabalha",
+    "trabalha onde",
+    "where do you work",
+    "empresa atual",
+    "current company",
+    "current employer",
 )
 
 INTRO_PHRASES = (
@@ -247,6 +296,17 @@ INTRO_PHRASES = (
     "who are you",
     "tell me about yourself",
     "what do you build",
+    "você é o lucas",
+    "voce e o lucas",
+    "você é uma ia",
+    "voce e uma ia",
+    "você é um robô",
+    "você é um bot",
+    "are you lucas",
+    "are you a bot",
+    "are you an ai",
+    "are you human",
+    "are you real",
 )
 
 INTRO_GREETINGS = frozenset(

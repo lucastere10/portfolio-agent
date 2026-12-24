@@ -1,6 +1,6 @@
 # Content Gap — Web vs Agent KB
 
-Inventário slug-a-slug entre `portfolio/content/` e `portfolio-agent/src/knowledge_base/data/`.
+Inventário slug-a-slug entre `portfolio-web/content/` e `portfolio-agent/src/knowledge_base/data/`.
 
 **Atualizado em:** A1 concluída (generate a partir do content).
 
@@ -16,7 +16,7 @@ Inventário slug-a-slug entre `portfolio/content/` e `portfolio-agent/src/knowle
 
 ## 1. Cobertura de IDs
 
-**19/19** regeneráveis via `scripts/generate_kb.py`. Gap de profundidade editorial fechado no catálogo.
+**22/22** regeneráveis via `scripts/generate_kb.py`. Gap de profundidade editorial fechado no catálogo.
 
 ---
 

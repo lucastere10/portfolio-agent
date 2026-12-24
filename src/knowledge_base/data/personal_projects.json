@@ -4,7 +4,7 @@
     "type": "personal_project",
     "title": "Astra",
     "domain": "Personalized AI & Technology Intelligence",
-    "summary": "Astra ranks technology signal to your interests and delivers it as a personalized newsletter. The focus is the intelligence layer, not just filling the inbox. A Python collector continuously ingests articles from curated RSS, scrapers, and optional Exa sources, then enriches them with AI (summaries, topics, keywords, embeddings, quality scores) and deduplicates near-duplicates. A composite recommendation engine ranks content per user from topic affinity, engagement, freshness, diversity, and global quality, without relying solely on LLM prompts. Users get Astra Daily or Weekly digests via Resend, with open/click tracking feeding ranking.",
+    "summary": "Astra follows AI and technology sources throughout the day, summarizes each story and builds an edition for each person. The order depends on the topics the reader chose and on what they usually open. It arrives by email every day, every week or both.",
     "slug": "/projects/astra",
     "technologies": [
       "Next.js 16",
@@ -57,18 +57,17 @@
       "passanota",
       "quark"
     ],
-    "tagline": "Personalized AI & technology intelligence, delivered Daily or Weekly.",
-    "context": "Astra ranks technology signal to your interests and delivers it as a personalized newsletter. The focus is the intelligence layer, not just filling the inbox. A Python collector continuously ingests articles from curated RSS, scrapers, and optional Exa sources, then enriches them with AI (summaries, topics, keywords, embeddings, quality scores) and deduplicates near-duplicates. A composite recommendation engine ranks content per user from topic affinity, engagement, freshness, diversity, and global quality, without relying solely on LLM prompts. Users get Astra Daily or Weekly digests via Resend, with open/click tracking feeding ranking.",
+    "tagline": "AI and technology news ranked by your interests, by email, every day or every week.",
+    "context": "Astra follows AI and technology sources throughout the day, summarizes each story and builds an edition for each person. The order depends on the topics the reader chose and on what they usually open. It arrives by email every day, every week or both.",
     "challenges": [
-      "Python collector decoupled from Next.js, sharing a Prisma/Supabase PostgreSQL schema via SQLAlchemy",
-      "5-signal composite ranking (quality, topic affinity, engagement, freshness, diversity) with optional Redis cache",
-      "Pipeline: collect → enrich → embed → dedup → score → deliver (Daily/Weekly cadences)",
-      "Production on GCP Cloud Run (astra-web, astra-collect, astra-deliver) with Cloud Scheduler"
+      "The order of the stories is a weighted calculation, not a request to a model. It considers quality, topic, reader interest, date and variety",
+      "A story repeated on several sites shows up only once: the collector compares address, title and meaning",
+      "No source takes over the edition, because there is a limit of stories per site",
+      "Without an OpenAI key, collection continues with simpler rules. That makes it possible to run the whole project on a local machine"
     ],
     "learnings": [
-      "Composite scoring beats prompt-only personalization for explainability, cost control, and tunable ranking",
-      "Shared scoring primitives in `@workspace/shared` keep the web app and Python worker conceptually aligned",
-      "Separating collect and deliver as Cloud Run jobs makes the intelligence pipeline operable without coupling to the web tier"
+      "A weighted ranking is easier to explain, to adjust and to keep cheap than asking a model for the order",
+      "Collection and delivery are separate from the site: each one runs and stops without touching the rest"
     ],
     "metrics": [
       {
@@ -76,12 +75,12 @@
         "value": "3"
       },
       {
-        "label": "Topic categories",
+        "label": "Topics",
         "value": "11"
       },
       {
-        "label": "Cadences",
-        "value": "Daily + Weekly"
+        "label": "Schedules",
+        "value": "Daily and weekly"
       },
       {
         "label": "Ranking signals",
@@ -89,30 +88,60 @@
       }
     ],
     "demonstrates": [
-      "SaaS landing with sample newsletter preview, how-it-works, and onboarding",
-      "Magic-link authentication and weighted topic preferences across 11 categories",
-      "RSS, scraper, and optional Exa collection with AI enrichment and heuristic fallbacks",
-      "Embeddings-based near-duplicate detection plus URL/title fallbacks",
-      "Personalized digests (Astra Daily / Astra Weekly) with HTML email and engagement tracking",
-      "Admin console for sources, articles, worker runs, newsletters, and analytics",
-      "Domain modules for auth, preferences, recommendation, newsletter, analytics, and unsubscribe",
-      "Turborepo monorepo with shared scoring and branding primitives across TypeScript and Python"
+      "Preview without signing up: choose 2 to 5 topics and see a real edition",
+      "Weight from 0 to 5 for each of the 11 topics",
+      "Daily edition with 6 stories and weekly edition with 10",
+      "Summary, reading time and the reason each story is there",
+      "Opens and clicks adjust the next editions",
+      "Admin area for sources, articles and deliveries"
     ],
     "decisions": [],
     "tradeoffs": "",
-    "implementation": "Turborepo monorepo: `apps/web` (Next.js 16 App Router), `workers/collector` (Python feedparser + BeautifulSoup + OpenAI writing via SQLAlchemy to the Prisma schema), and packages for database, shared scoring/topics/branding, and shadcn/ui. Ranking blends five weighted signals in TypeScript; the collector enriches and embeds offline when OpenAI is unavailable. Production deploys three Cloud Run services with Cloud Scheduler driving collect and deliver.",
+    "implementation": "A Python collector runs on Cloud Run every four hours. It reads RSS, pages and the Exa API, asks OpenAI for a summary, topics and embeddings and saves everything in PostgreSQL. Another job builds the editions and sends them through Resend at three times of the day. The Next.js site uses the same database for preferences, history and preview. The ranking calculation exists in TypeScript, for the site, and in Python, for delivery, with the same weights.",
     "narrative": [],
+    "key_point": "",
+    "flow": [],
     "interaction_prompt": "",
     "demo_url": "https://astra.caldasdev.com.br",
-    "github_url": "",
-    "repo_url": ""
+    "github_url": "https://github.com/lucastere10/astra-monorepo",
+    "repo_url": "",
+    "pt": {
+      "title": "Astra",
+      "tagline": "Notícias de IA e tecnologia ranqueadas pelos seus interesses, por email, todo dia ou toda semana.",
+      "summary": "A Astra acompanha fontes de IA e tecnologia ao longo do dia, resume cada notícia e monta uma edição para cada pessoa. A ordem depende dos temas que o leitor escolheu e do que ele costuma abrir. Chega por email todo dia, toda semana ou dos dois jeitos.",
+      "context": "A Astra acompanha fontes de IA e tecnologia ao longo do dia, resume cada notícia e monta uma edição para cada pessoa. A ordem depende dos temas que o leitor escolheu e do que ele costuma abrir. Chega por email todo dia, toda semana ou dos dois jeitos.",
+      "challenges": [
+        "A ordem das notícias é uma conta com pesos, não um pedido ao modelo. Entram qualidade, tema, interesse do leitor, data e variedade",
+        "Notícia repetida em vários sites aparece uma vez só: o coletor compara endereço, título e significado",
+        "Uma fonte não domina a edição, porque há um limite de notícias por site",
+        "Sem chave da OpenAI, a coleta continua com regras mais simples. Isso permite rodar o projeto inteiro na máquina local"
+      ],
+      "learnings": [
+        "Um ranking com pesos é mais fácil de explicar, de ajustar e de manter barato do que pedir a ordem para um modelo",
+        "Coleta e envio separados do site: cada um roda e para sem mexer no resto"
+      ],
+      "demonstrates": [
+        "Prévia sem cadastro: escolha de 2 a 5 temas e veja uma edição real",
+        "Peso de 0 a 5 para cada um dos 11 temas",
+        "Edição diária com 6 notícias e semanal com 10",
+        "Resumo, tempo de leitura e o motivo de cada notícia estar ali",
+        "Aberturas e cliques ajustam as próximas edições",
+        "Área de administração para fontes, artigos e envios"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "Um coletor em Python roda no Cloud Run a cada quatro horas. Ele lê RSS, páginas e a API da Exa, pede à OpenAI resumo, temas e embeddings e grava tudo no PostgreSQL. Outro job monta as edições e envia pelo Resend em três horários do dia. O site em Next.js usa o mesmo banco para preferências, histórico e prévia. O cálculo da ordem existe em TypeScript, para o site, e em Python, para o envio, com os mesmos pesos.",
+      "narrative": [],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "drop",
     "type": "personal_project",
     "title": "Drop",
     "domain": "Data Analytics / AI",
-    "summary": "Drop is a self-serve data analysis platform that turns raw spreadsheets into actionable insights in minutes. Users drag-and-drop CSV, XLSX, or JSON files and receive instant statistical profiling: schema detection, missing values, correlations, outlier analysis, and a letter-grade data quality score. AI generates executive summaries, prioritized insights, ML use-case recommendations, and auto-built charts on a draggable dashboard grid. A floating chat assistant lets users ask natural-language questions about their dataset. Anonymous trials expire in 24 hours; authenticated users get persistent history, sharing, favorites, and a credit-based quota system across Free, Paid, and Enterprise tiers.",
+    "summary": "You upload a CSV, Excel or JSON file and Drop shows what is in it: empty fields, repeated rows, outliers and a quality grade. Then the AI writes a summary for whoever has to decide and answers questions in Portuguese. You can try it without an account.",
     "slug": "/projects/drop",
     "technologies": [
       "Next.js 16",
@@ -121,16 +150,13 @@
       "Tailwind CSS 4",
       "shadcn/ui",
       "Recharts",
-      "react-grid-layout",
       "Django 5.2",
-      "DRF",
+      "Django REST Framework",
       "pandas",
       "PostgreSQL",
-      "Google ADK",
-      "Gemini",
       "OpenAI",
+      "Gemini",
       "Cloud Tasks",
-      "GCS",
       "Cloud Run"
     ],
     "tags": [
@@ -141,11 +167,9 @@
       "data",
       "django",
       "django-5-2",
-      "drf",
+      "django-rest-framework",
       "drop",
-      "gcs",
       "gemini",
-      "google-adk",
       "next-js",
       "next-js-16",
       "openai",
@@ -153,7 +177,6 @@
       "postgresql",
       "react",
       "react-19",
-      "react-grid-layout",
       "recharts",
       "shadcn-ui",
       "tailwind-css",
@@ -171,18 +194,17 @@
       "computer-vision-analytics",
       "ai-agents-adk"
     ],
-    "tagline": "Clean data. Clear insights. Immediate action.",
-    "context": "Drop is a self-serve data analysis platform that turns raw spreadsheets into actionable insights in minutes. Users drag-and-drop CSV, XLSX, or JSON files and receive instant statistical profiling: schema detection, missing values, correlations, outlier analysis, and a letter-grade data quality score. AI generates executive summaries, prioritized insights, ML use-case recommendations, and auto-built charts on a draggable dashboard grid. A floating chat assistant lets users ask natural-language questions about their dataset. Anonymous trials expire in 24 hours; authenticated users get persistent history, sharing, favorites, and a credit-based quota system across Free, Paid, and Enterprise tiers.",
+    "tagline": "Upload a spreadsheet and get analysis, charts and a chat to ask about the data.",
+    "context": "You upload a CSV, Excel or JSON file and Drop shows what is in it: empty fields, repeated rows, outliers and a quality grade. Then the AI writes a summary for whoever has to decide and answers questions in Portuguese. You can try it without an account.",
     "challenges": [
-      "Zero-to-insight upload flow with sessionStorage handoff for instant results-page rendering",
-      "AI Discovery suite: executive summaries, prioritized insights, and ML recommendations via async Cloud Tasks",
-      "Smart chart dashboard: drag-and-resize grid with Recharts and layout persistence",
-      "Split architecture: independent Next.js frontend and Django API repos, each with Cloud Build → Cloud Run pipeline"
+      "The language model picks which charts make sense, but it does not write the numbers. The server calculates the values from the file",
+      "The quality grade and the first charts come from pandas, with no AI",
+      "When a model is unavailable, the request moves on to the next one, between OpenAI and Gemini",
+      "Each use of AI costs credits, and they come back on their own when the task fails"
     ],
     "learnings": [
-      "SessionStorage as an upload cache eliminates the results-page loading flash and handles React Strict Mode cleanly",
-      "Async AI via Cloud Tasks (202 + poll) keeps the UI responsive and avoids Cloud Run request timeouts",
-      "Build-time `NEXT_PUBLIC_*` injection is required for Next.js standalone output on Cloud Run. Runtime env alone is not enough"
+      "Long AI tasks work better in a queue: the screen keeps responding and the request does not hit the Cloud Run time limit",
+      "In Next.js standalone mode, `NEXT_PUBLIC_*` variables go in at build time. Setting them only on Cloud Run is not enough"
     ],
     "metrics": [
       {
@@ -191,42 +213,72 @@
       },
       {
         "label": "Formats",
-        "value": "CSV, XLSX, JSON"
+        "value": "CSV, Excel, JSON"
       },
       {
         "label": "AI",
-        "value": "Gemini ADK + OpenAI"
+        "value": "OpenAI + Gemini"
       },
       {
         "label": "Deploy",
-        "value": "GCP Cloud Run"
+        "value": "Cloud Run"
       }
     ],
     "demonstrates": [
-      "Drag-and-drop upload for CSV, XLSX, and JSON with instant statistical profiling",
-      "Data quality scoring with S-F grades and component breakdown (completeness, uniqueness, consistency)",
-      "AI insights: executive summaries, ML recommendations, and prioritized findings with quality alerts",
-      "Auto-generated smart charts (bar, line, pie, scatter) on a responsive dashboard grid",
-      "Conversational data exploration: floating chat with suggested questions and multi-turn history",
-      "Multi-channel auth: email/password, Google, GitHub, magic link, and QR-code mobile login",
-      "Saved analyses with search, favorites, public/private toggle, and shareable links",
-      "Freemium credit model: Anonymous, Free, Paid, and Enterprise tiers with usage tracking"
+      "Quality grade from S to F, based on empty fields, repetitions and outliers",
+      "Summary and points of attention written by AI",
+      "Chat about the data, which also creates charts",
+      "Chart dashboard you can drag and resize",
+      "Public link to share an analysis",
+      "Trial without an account, with sample spreadsheets. The analysis expires in 24 hours"
     ],
     "decisions": [],
     "tradeoffs": "",
-    "implementation": "The Next.js frontend uses a typed Axios service layer; upload responses are cached in sessionStorage so the results page renders immediately. `NEXT_PUBLIC_API_URL` is baked in at Docker build time for standalone Cloud Run deployment. The Django REST API runs pandas-based profiling synchronously on upload, then offloads AI work to Cloud Tasks workers (`ai_insights`, `ai_chat`, `chart_generation`). Clients poll `/api/tasks/{id}/` until completion. Files live in Google Cloud Storage with signed URLs; auth uses JWT with refresh rotation across five login channels.",
+    "implementation": "On upload, the Django API cleans the file, calculates the profile with pandas and returns the analysis right away. Whatever depends on AI becomes a task in Cloud Tasks, and the screen checks the progress until it is done. The model receives the profile of the data and a few sample rows, not the whole file. When it proposes a chart, the server checks that the columns exist before building it. Sign-in is by a link sent by email.",
     "narrative": [],
+    "key_point": "",
+    "flow": [],
     "interaction_prompt": "",
     "demo_url": "https://drop.caldasdev.com.br/",
-    "github_url": "https://github.com/lucastere10/drop-frontend",
-    "repo_url": "https://github.com/lucastere10/drop-api"
+    "github_url": "https://github.com/lucastere10/drop-monorepo",
+    "repo_url": "",
+    "pt": {
+      "title": "Drop",
+      "tagline": "Envie uma planilha e receba análise, gráficos e um chat para perguntar sobre os dados.",
+      "summary": "Você envia um CSV, Excel ou JSON e o Drop mostra o que há nele: campos vazios, linhas repetidas, valores fora da curva e uma nota de qualidade. Depois a IA escreve um resumo para quem vai decidir e responde perguntas em português. Dá para testar sem criar conta.",
+      "context": "Você envia um CSV, Excel ou JSON e o Drop mostra o que há nele: campos vazios, linhas repetidas, valores fora da curva e uma nota de qualidade. Depois a IA escreve um resumo para quem vai decidir e responde perguntas em português. Dá para testar sem criar conta.",
+      "challenges": [
+        "O modelo de linguagem escolhe quais gráficos fazem sentido, mas não escreve os números. O servidor calcula os valores a partir do arquivo",
+        "A nota de qualidade e os primeiros gráficos saem do pandas, sem IA",
+        "Quando um modelo fica indisponível, o pedido passa para o próximo, entre OpenAI e Gemini",
+        "Cada uso de IA gasta créditos, e eles voltam sozinhos quando a tarefa falha"
+      ],
+      "learnings": [
+        "Tarefa de IA demorada funciona melhor em fila: a tela continua respondendo e o pedido não esbarra no limite de tempo do Cloud Run",
+        "No Next.js em modo standalone, as variáveis `NEXT_PUBLIC_*` entram no build. Configurar só no Cloud Run não basta"
+      ],
+      "demonstrates": [
+        "Nota de qualidade de S a F, que considera campos vazios, repetições e valores fora da curva",
+        "Resumo e pontos de atenção escritos por IA",
+        "Chat sobre os dados, que também cria gráficos",
+        "Painel de gráficos que dá para arrastar e redimensionar",
+        "Link público para compartilhar uma análise",
+        "Teste sem conta, com planilhas de exemplo. A análise expira em 24 horas"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "No envio, a API em Django limpa o arquivo, calcula o perfil com pandas e já devolve a análise. O que depende de IA vira uma tarefa no Cloud Tasks, e a tela consulta o andamento até terminar. O modelo recebe o perfil dos dados e algumas linhas de exemplo, não o arquivo inteiro. Quando ele propõe um gráfico, o servidor confere se as colunas existem antes de montar. O acesso é por link enviado no email.",
+      "narrative": [],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "passanota",
     "type": "personal_project",
     "title": "PassaNota",
     "domain": "FinTech / Expense Management",
-    "summary": "PassaNota is a B2B expense-control platform for Brazilian businesses. Teams photograph fiscal receipts on desktop or paired mobile devices; a vision LLM pipeline extracts structured data (vendor, line items, totals, and dates) without manual entry. Managers get dashboards with spend trends, category breakdowns, and top products, while operators capture receipts in the field. The system supports multi-company tenancy, role-based access, and platform-level admin tooling, deployed on GCP Cloud Run with Supabase auth and service-to-service IAM between frontend and API.",
+    "summary": "Whoever buys for the company takes a photo of the receipt. PassaNota reads the supplier, date, items and total, sorts them by category and shows managers where the money went. It works on a computer or on a phone paired with the company, without an account for each person.",
     "slug": "/projects/passanota",
     "technologies": [
       "Next.js 16",
@@ -278,18 +330,18 @@
       "payment-integration-platform",
       "computer-vision-analytics"
     ],
-    "tagline": "Every receipt recorded. Every expense under control.",
-    "context": "PassaNota is a B2B expense-control platform for Brazilian businesses. Teams photograph fiscal receipts on desktop or paired mobile devices; a vision LLM pipeline extracts structured data (vendor, line items, totals, and dates) without manual entry. Managers get dashboards with spend trends, category breakdowns, and top products, while operators capture receipts in the field. The system supports multi-company tenancy, role-based access, and platform-level admin tooling, deployed on GCP Cloud Run with Supabase auth and service-to-service IAM between frontend and API.",
+    "tagline": "A photo of the receipt becomes a recorded expense, with the data extracted by AI.",
+    "context": "Whoever buys for the company takes a photo of the receipt. PassaNota reads the supplier, date, items and total, sorts them by category and shows managers where the money went. It works on a computer or on a phone paired with the company, without an account for each person.",
     "challenges": [
-      "End-to-end AI receipt pipeline: OpenCV document preprocessing plus multi-provider vision LLM extraction",
-      "Production BFF architecture: Next.js proxy with Cloud Run IAM, Supabase JWT forwarding, and multi-tenant headers",
-      "Multi-tenant SaaS design: gestor/operador roles, QR + PIN device pairing, platform admin overview",
-      "Split architecture: Next.js frontend (`passanota-web`) and FastAPI backend (`passanota-api`) on GCP"
+      "Receipts are read in a queue, in a service separate from the API. Whoever took the photo can send the next one while the screen follows the progress",
+      "Before calling the model, OpenCV looks for the receipt in the photo, corrects the perspective and reduces the image",
+      "The model reports how confident it is in each reading, and the screen asks for a review when confidence is low",
+      "The API is private. The browser only talks to the site's server, which forwards the request with a Google Cloud identity"
     ],
     "learnings": [
-      "Vision LLMs handle messy thermal receipts better than template OCR. Preprocessing with OpenCV still matters for extraction quality",
-      "A BFF layer with Cloud Run IAM is the cleanest way to keep the API private while forwarding Supabase user context",
-      "Hybrid categorization (LLM first pass plus SQL keyword/embedding refinement) keeps taxonomy consistent across tenants"
+      "Vision models read poor thermal receipts better than template OCR, but preparing the image first still makes a difference",
+      "Letting the site's server call the API through Cloud Run IAM keeps the API private without losing who the user is",
+      "The model classifies first and the rules in the database fill the gaps. That keeps the categories the same for every company"
     ],
     "metrics": [
       {
@@ -297,49 +349,190 @@
         "value": "Next.js 16 + FastAPI"
       },
       {
-        "label": "AI pipeline",
-        "value": "Vision LLM + OpenCV"
+        "label": "Receipt reading",
+        "value": "Vision model + OpenCV"
       },
       {
         "label": "Search",
-        "value": "pgvector HNSW"
+        "value": "pgvector with HNSW"
       },
       {
         "label": "Deploy",
-        "value": "GCP Cloud Run"
+        "value": "Cloud Run"
       }
     ],
     "demonstrates": [
-      "AI-powered receipt capture via file upload or live camera with document detection",
-      "Async background processing with capture status tracking via Cloud Tasks",
-      "Spend dashboard: totals, average ticket, period comparison, category and emitter charts",
-      "Paginated invoice list with detailed line-item views and AI confidence badges",
-      "Manual item editing and categorization when extraction needs correction",
-      "Semantic product search over invoice line items using pgvector embeddings",
-      "Multi-company support with empresa switcher and isolated tenant data",
-      "Mobile device pairing (QR code + PIN) for field operators without full login"
+      "Camera photo or uploaded file, with several receipts in a row",
+      "Dashboard with spending by period, category, supplier and product",
+      "Purchase search by meaning, which finds an item even when each store writes it differently",
+      "Recorded receipts that can still be corrected, item by item",
+      "Phone paired by QR code and PIN, for people in the field",
+      "Data separated by company, with manager and operator roles"
     ],
     "decisions": [],
     "tradeoffs": "",
-    "implementation": "The Next.js app routes all API calls through a BFF proxy at `/api/proxy/*`, forwarding the Supabase Bearer token, `X-Empresa-Id`, and device tokens. In production, the proxy swaps the user JWT for a Cloud Run IAM ID token to reach the private FastAPI service. The API runs an async pipeline: store photo in Supabase Storage, enqueue Cloud Tasks, OpenCV preprocess, vision LLM extract, persist items, then SQL-normalize categories with keyword and embedding refinement. Semantic search uses pgvector HNSW indexes on multilingual sentence embeddings.",
+    "implementation": "The FastAPI service stores the photo in Supabase Storage and creates a task in Cloud Tasks. The service behind the queue prepares the image, calls the vision model and saves the items in PostgreSQL. The model can come from OpenAI, Google or Anthropic, and switching is a matter of configuration. When it does not give an item a category, a database function decides by keywords and, if none matches, by embeddings. Search uses pgvector with an HNSW index.",
     "narrative": [],
+    "key_point": "",
+    "flow": [],
     "interaction_prompt": "",
     "demo_url": "https://passanota.caldasdev.com.br/",
     "github_url": "https://github.com/lucastere10/passanota-web",
-    "repo_url": "https://github.com/lucastere10/passanota-api"
+    "repo_url": "https://github.com/lucastere10/passanota-api",
+    "pt": {
+      "title": "PassaNota",
+      "tagline": "A foto da nota fiscal vira despesa registrada, com os dados extraídos por IA.",
+      "summary": "Quem compra para a empresa fotografa a nota fiscal. O PassaNota lê fornecedor, data, itens e total, separa por categoria e mostra ao gestor para onde foi o dinheiro. Funciona no computador ou em um celular pareado com a empresa, sem criar uma conta para cada pessoa.",
+      "context": "Quem compra para a empresa fotografa a nota fiscal. O PassaNota lê fornecedor, data, itens e total, separa por categoria e mostra ao gestor para onde foi o dinheiro. Funciona no computador ou em um celular pareado com a empresa, sem criar uma conta para cada pessoa.",
+      "challenges": [
+        "A leitura da nota roda em uma fila, em um serviço separado da API. Quem fotografou já pode mandar a próxima enquanto a tela acompanha o andamento",
+        "Antes de chamar o modelo, o OpenCV procura a nota na foto, corrige a perspectiva e reduz a imagem",
+        "O modelo informa a confiança de cada leitura, e a tela pede revisão quando ela é baixa",
+        "A API é privada. O navegador fala só com o servidor do site, que repassa o pedido com uma identidade do Google Cloud"
+      ],
+      "learnings": [
+        "Modelos de visão leem cupom térmico ruim melhor do que OCR com template, mas tratar a imagem antes ainda faz diferença",
+        "Deixar o servidor do site chamar a API pelo IAM do Cloud Run mantém a API privada sem perder quem é o usuário",
+        "O modelo classifica primeiro e as regras no banco completam. Assim as categorias são as mesmas para todas as empresas"
+      ],
+      "demonstrates": [
+        "Foto pela câmera ou arquivo enviado, com várias notas em sequência",
+        "Painel com gastos por período, categoria, fornecedor e produto",
+        "Busca de compras pelo sentido, que acha o item mesmo quando cada loja escreve de um jeito",
+        "Nota registrada que ainda pode ser corrigida, item por item",
+        "Celular pareado por QR code e PIN, para quem está em campo",
+        "Dados separados por empresa, com perfis de gestor e operador"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "A API em FastAPI guarda a foto no Supabase Storage e cria uma tarefa no Cloud Tasks. O serviço que atende a fila trata a imagem, chama o modelo de visão e grava os itens no PostgreSQL. O modelo pode ser da OpenAI, do Google ou da Anthropic, e a troca é por configuração. Quando ele não informa a categoria de um item, uma função no banco decide por palavras-chave e, se não achar nenhuma, por embeddings. A busca usa pgvector com índice HNSW.",
+      "narrative": [],
+      "key_point": "",
+      "flow": []
+    }
+  },
+  {
+    "id": "portfolio-agent",
+    "type": "personal_project",
+    "title": "Portfolio agent",
+    "domain": "AI Agents",
+    "summary": "People visiting a portfolio usually have one specific question and little time. This agent answers in Portuguese or English and points to the right case or project. It runs as its own service, on Google ADK and FastAPI, and only the site's server talks to it: the browser never reaches the agent directly.",
+    "slug": "/projects/portfolio-agent",
+    "technologies": [
+      "Python",
+      "Google ADK",
+      "FastAPI",
+      "Gemini",
+      "OpenAI",
+      "Pytest",
+      "Next.js",
+      "Cloud Run"
+    ],
+    "tags": [
+      "agents",
+      "ai",
+      "cloud-run",
+      "fastapi",
+      "gemini",
+      "google-adk",
+      "next-js",
+      "openai",
+      "portfolio-agent",
+      "pytest",
+      "python"
+    ],
+    "categories": [
+      "AI Agents",
+      "Personal Projects"
+    ],
+    "difficulty": "intermediate",
+    "featured": false,
+    "related_projects": [
+      "ai-agents-adk",
+      "drop",
+      "astra"
+    ],
+    "tagline": "The agent that answers questions about my work on this site.",
+    "context": "People visiting a portfolio usually have one specific question and little time. This agent answers in Portuguese or English and points to the right case or project. It runs as its own service, on Google ADK and FastAPI, and only the site's server talks to it: the browser never reaches the agent directly.",
+    "challenges": [
+      "Knowledge base generated from the same content shown on the site, with a check that fails when the two drift apart",
+      "Lexical search over the catalog, with no vector database, because the collection is small and results stay easy to explain and test",
+      "More than one model provider, with automatic fallback when one of them fails",
+      "Tests that run without calling any model, in CI as well"
+    ],
+    "learnings": [
+      "Generating the knowledge base from the site's content keeps the agent from telling a different story than the page",
+      "With a small collection, well-tuned lexical search does the job without the cost of running embeddings"
+    ],
+    "metrics": [],
+    "demonstrates": [
+      "Conversation with session context for up to 30 minutes",
+      "Classifies what the question is about before searching",
+      "Recommends cases, projects and labs along with the answer",
+      "Rate limiting and origin checks on the site's server"
+    ],
+    "decisions": [],
+    "tradeoffs": "",
+    "implementation": "The browser calls a Next.js route, which checks origin and usage limits and only then talks to the FastAPI service on Cloud Run. The ADK orchestrator uses catalog search as a tool: tokenization, known phrases and per-field weights, preferring case studies when the question is about experience. A script reads the site's content files and generates the agent's knowledge base.",
+    "narrative": [],
+    "key_point": "Catalog search: the agent answers from the same content you see on the site's pages.",
+    "flow": [
+      "The question reaches the site server, which checks its origin and the usage limit.",
+      "The agent takes the question and searches the catalog for what has been published.",
+      "A model writes the answer with what the search found.",
+      "The answer returns to the conversation with links to the pages."
+    ],
+    "interaction_prompt": "",
+    "demo_url": "",
+    "github_url": "",
+    "repo_url": "",
+    "pt": {
+      "title": "Agente do portfólio",
+      "tagline": "O agente que responde perguntas sobre o meu trabalho neste site.",
+      "summary": "Quem visita um portfólio costuma ter uma pergunta específica e pouco tempo. Este agente responde em português ou inglês e aponta para o case ou projeto certo. Ele roda em um serviço próprio, com Google ADK e FastAPI, e só o servidor do site conversa com ele: o navegador nunca acessa o agente diretamente.",
+      "context": "Quem visita um portfólio costuma ter uma pergunta específica e pouco tempo. Este agente responde em português ou inglês e aponta para o case ou projeto certo. Ele roda em um serviço próprio, com Google ADK e FastAPI, e só o servidor do site conversa com ele: o navegador nunca acessa o agente diretamente.",
+      "challenges": [
+        "Base de conhecimento gerada a partir do mesmo conteúdo que aparece no site, com checagem que falha quando os dois divergem",
+        "Busca lexical no catálogo, sem banco vetorial, porque o acervo é pequeno e o resultado fica fácil de explicar e de testar",
+        "Mais de um provedor de modelo, com troca automática quando um deles falha",
+        "Testes que rodam sem chamar modelo nenhum, também no CI"
+      ],
+      "learnings": [
+        "Gerar a base a partir do conteúdo do site evita que o agente conte uma história diferente da página",
+        "Com um acervo pequeno, busca lexical bem ajustada resolve sem o custo de operar embeddings"
+      ],
+      "demonstrates": [
+        "Conversa com contexto de sessão por até 30 minutos",
+        "Classificação da intenção da pergunta antes da busca",
+        "Recomendação de cases, projetos e labs junto com a resposta",
+        "Limite de requisições e verificação de origem no servidor do site"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "O navegador chama uma rota do Next.js, que valida origem e limite de uso e só então fala com o serviço em FastAPI no Cloud Run. O orquestrador em ADK usa a busca no catálogo como ferramenta: tokenização, frases conhecidas e pesos por campo, com preferência por cases quando a pergunta é sobre experiência. Um script lê os arquivos de conteúdo do site e gera a base do agente.",
+      "narrative": [],
+      "key_point": "A busca no catálogo: o agente responde a partir do mesmo conteúdo que está nas páginas do site.",
+      "flow": [
+        "A pergunta chega ao servidor do site, que confere a origem e o limite de uso.",
+        "O agente recebe a pergunta e procura no catálogo o que já foi publicado.",
+        "Um modelo escreve a resposta com o que a busca encontrou.",
+        "A resposta volta para a conversa com os links das páginas."
+      ]
+    }
   },
   {
     "id": "quark",
     "type": "personal_project",
     "title": "Quark",
     "domain": "Artificial Life & Simulation",
-    "summary": "Quark is an interactive artificial life simulation where creatures survive with small neural networks and genetic algorithms. No scripted behaviors, no pathfinding, no hand-tuned AI. Each agent starts with a randomly initialized feed-forward network and zero knowledge of its environment. Over generations, successful agents reproduce and pass mutated brains and physical traits to offspring. You can watch evolution in real time, tweak parameters, inspect any creature's brain live, and compare stats across generations.",
+    "summary": "Each creature is born with a random neural network and knows nothing about the world. It senses food, danger and other creatures, decides where to go and tries to survive. The ones that do best leave offspring with small changes, and behavior evolves without anyone programming it.",
     "slug": "/projects/quark",
     "technologies": [
       "Next.js 16",
       "React 19",
       "TypeScript",
       "PixiJS",
+      "Three.js",
       "Zustand",
       "React Flow",
       "Recharts",
@@ -359,6 +552,7 @@
       "react-flow",
       "recharts",
       "simulation",
+      "three-js",
       "turborepo",
       "typescript",
       "zustand"
@@ -373,54 +567,85 @@
       "multi-agent-explorer",
       "computer-vision-analytics"
     ],
-    "tagline": "From simple rules emerges intelligence.",
-    "context": "Quark is an interactive artificial life simulation where creatures survive with small neural networks and genetic algorithms. No scripted behaviors, no pathfinding, no hand-tuned AI. Each agent starts with a randomly initialized feed-forward network and zero knowledge of its environment. Over generations, successful agents reproduce and pass mutated brains and physical traits to offspring. You can watch evolution in real time, tweak parameters, inspect any creature's brain live, and compare stats across generations.",
+    "tagline": "Creatures with small neural networks that learn to survive with no scripted behavior.",
+    "context": "Each creature is born with a random neural network and knows nothing about the world. It senses food, danger and other creatures, decides where to go and tries to survive. The ones that do best leave offspring with small changes, and behavior evolves without anyone programming it.",
     "challenges": [
-      "Emergent AI without ML libraries: neural network, genetic algorithm, and evolution loop built from scratch in TypeScript",
-      "Dual simulation paradigms: continuous ecosystem mode and controlled generational experiments",
-      "Rich interactive UX: real-time brain inspection, 3D adaptive trait space, and generational charts",
-      "Production engineering: Turborepo monorepo, Docker standalone build, GCP Cloud Run CI/CD"
+      "Neural network, genetics and world written from scratch in TypeScript, with no machine learning library",
+      "The simulation engine does not know the interface: it calculates the world, and the screen only draws it",
+      "Two modes: a continuous world, with births and deaths, and controlled generations, to compare results",
+      "Herbivores can become omnivores or carnivores over time"
     ],
     "learnings": [
-      "Fitness design shapes emergent behavior more than network size. Small networks produce surprisingly complex strategies",
-      "Lab sliders as evolutionary ceilings keep the UX understandable while still allowing open-ended evolution",
-      "Decoupling PixiJS rendering from React state was essential for smooth simulation at higher population counts"
+      "The rule that measures success shapes behavior more than the size of the network. Small networks create complex strategies",
+      "The controls set the limit of each trait, and evolution decides how far to go. That keeps the screen easy to understand",
+      "Separating the PixiJS drawing from React state is what kept the simulation smooth with many creatures"
     ],
     "metrics": [
       {
-        "label": "Network",
-        "value": "14 → 8 → 4 MLP"
+        "label": "Neural network",
+        "value": "14 → 8 → 4"
       },
       {
         "label": "Modes",
-        "value": "Ecosystem + Generational"
+        "value": "Continuous and by generation"
       },
       {
         "label": "Scenarios",
-        "value": "7 presets"
+        "value": "7"
       },
       {
-        "label": "Rendering",
-        "value": "PixiJS canvas"
+        "label": "Drawing",
+        "value": "PixiJS"
       }
     ],
     "demonstrates": [
-      "Neuroevolution with custom MLP (14 → 8 → 4) and sigmoid activations",
-      "Genetic algorithm: tournament selection, crossover, mutation, and elitism",
-      "Evolving DNA traits: vision, speed, metabolism, predation drive, toxin resistance",
-      "Ecosystem and generational simulation modes with predation dynamics",
-      "Seven preset scenarios plus randomize, from garden ecosystems to harsh selection",
-      "Climate system: humidity, temperature, rainfall, drought, and growth modifiers",
-      "Brain inspector: React Flow visualization with live inputs, outputs, and activations",
-      "Adaptive Space: Three.js scatter of perception × biomechanics × metabolism"
+      "Any creature's brain open on screen while it decides",
+      "Seven ready-made scenarios, from a garden to harsh selection",
+      "Controls for mutation, selection, food, climate and world size",
+      "Climate with rain, drought, heat and cold, which changes the vegetation",
+      "Charts of population, fitness, diversity and species families",
+      "3D chart that compares perception, body and metabolism"
     ],
     "decisions": [],
     "tradeoffs": "",
-    "implementation": "The simulation engine lives in a pure TypeScript monorepo (`apps/web/engine/`): world tick loop, collision, sensing, predation, climate, and vegetation in a ~2000-line world module. PixiJS handles 60fps canvas rendering decoupled from React; Zustand syncs world snapshots via a requestAnimationFrame game loop with configurable simulation speed (0.25× to 4×). The app ships as a Next.js standalone Docker image deployed to GCP Cloud Run.",
+    "implementation": "The network has 14 inputs, such as the distance to food and to a predator, 8 neurons in the middle and 4 outputs: steer, accelerate, eat and rest. The DNA holds the weights of the network and 19 body traits, such as vision and size. In generation mode, tournaments choose the parents, their DNA is mixed and goes through mutation. PixiJS draws the world, Zustand takes the state to the React panels, React Flow shows the network and Three.js makes the 3D chart. The whole simulation runs in the browser.",
     "narrative": [],
+    "key_point": "",
+    "flow": [],
     "interaction_prompt": "",
     "demo_url": "https://quark.caldasdev.com.br/",
     "github_url": "https://github.com/lucastere10/quark-web",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Quark",
+      "tagline": "Criaturas com pequenas redes neurais que aprendem a sobreviver sem comportamento programado.",
+      "summary": "Cada criatura nasce com uma rede neural sorteada e não sabe nada do mundo. Ela percebe comida, perigo e outras criaturas, decide para onde ir e tenta sobreviver. As que se saem melhor deixam filhotes com pequenas mudanças, e o comportamento evolui sem que ninguém o programe.",
+      "context": "Cada criatura nasce com uma rede neural sorteada e não sabe nada do mundo. Ela percebe comida, perigo e outras criaturas, decide para onde ir e tenta sobreviver. As que se saem melhor deixam filhotes com pequenas mudanças, e o comportamento evolui sem que ninguém o programe.",
+      "challenges": [
+        "Rede neural, genética e mundo escritos do zero em TypeScript, sem biblioteca de machine learning",
+        "O motor da simulação não conhece a interface: ele calcula o mundo, e a tela só desenha",
+        "Dois modos: um mundo contínuo, com nascimentos e mortes, e gerações controladas, para comparar resultados",
+        "Herbívoros podem virar onívoros ou carnívoros ao longo do tempo"
+      ],
+      "learnings": [
+        "A regra que mede o sucesso pesa mais no comportamento do que o tamanho da rede. Redes pequenas criam estratégias complexas",
+        "Os controles definem o limite de cada característica, e a evolução decide até onde ir. Assim a tela continua fácil de entender",
+        "Separar o desenho em PixiJS do estado do React foi o que manteve a simulação fluida com muitas criaturas"
+      ],
+      "demonstrates": [
+        "Cérebro de qualquer criatura aberto na tela enquanto ela decide",
+        "Sete cenários prontos, de um jardim a uma seleção dura",
+        "Controles de mutação, seleção, comida, clima e tamanho do mundo",
+        "Clima com chuva, seca, calor e frio, que muda a vegetação",
+        "Gráficos de população, aptidão, diversidade e famílias de espécies",
+        "Gráfico 3D que compara percepção, corpo e metabolismo"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "A rede tem 14 entradas, como a distância da comida e do predador, 8 neurônios no meio e 4 saídas: virar, acelerar, comer e descansar. O DNA guarda os pesos da rede e 19 características do corpo, como visão e tamanho. No modo de gerações, torneios escolhem os pais, o DNA deles se mistura e sofre mutação. O PixiJS desenha o mundo, o Zustand leva o estado para os painéis em React, o React Flow mostra a rede e o Three.js faz o gráfico 3D. A simulação roda toda no navegador.",
+      "narrative": [],
+      "key_point": "",
+      "flow": []
+    }
   }
 ]

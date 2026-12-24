@@ -2,9 +2,9 @@
   {
     "id": "ai-agents-adk",
     "type": "project",
-    "title": "AI Agents with ADK",
+    "title": "AI agents with ADK",
     "domain": "AI Agents",
-    "summary": "Autonomous agents integrating Jira, Looker, and BigQuery via MCP Toolbox, deployed on Cloud Run with Vertex AI.",
+    "summary": "Agents that answer business questions by querying Jira, Looker and BigQuery. MCP Toolbox controls access, and everything runs on Cloud Run with Vertex AI.",
     "slug": "/work/ai-agents-adk",
     "technologies": [
       "Python",
@@ -35,18 +35,18 @@
       "mcp-explorer",
       "cloud-architecture-explorer"
     ],
-    "tagline": "Intelligent agents integrated into the GCP ecosystem via MCP Toolbox",
-    "context": "The team needed intelligent agents that could autonomously query business data in Jira, Looker, and BigQuery, without directly exposing internal APIs to the model.",
+    "tagline": "Agents that query Jira, Looker and BigQuery without exposing internal APIs to the model.",
+    "context": "The team wanted to ask in plain text and get business data that lived in Jira, Looker and BigQuery. The agent had to query those sources on its own, without giving the model direct access to the internal APIs.",
     "challenges": [
-      "Orchestrating multiple tools (Jira, Looker, BigQuery) reliably without the agent entering loops",
-      "Ensuring secure access to sensitive data via MCP Toolbox in the GCP environment",
-      "Managing context and memory in long conversations without exceeding token limits",
-      "Deploying to Cloud Run with acceptable cold start times for interactive use"
+      "Coordinating three tools without the agent getting stuck in a loop",
+      "Protecting access to sensitive data on Google Cloud",
+      "Keeping long conversations within the token limit",
+      "Running on Cloud Run without the first answer taking too long (cold start)"
     ],
     "learnings": [
-      "Describing tools with concrete examples of when NOT to use them reduces unnecessary calls by ~40%",
-      "Separating agents by domain (data vs. project vs. report) is more robust than a generic agent with many tools",
-      "Structured logs of each agent decision are essential for debugging in production"
+      "Showing the model, with examples, when not to use a tool reduces unnecessary calls by about 40%",
+      "Agents split by subject (data, projects, reports) are more reliable than one generic agent with many tools",
+      "Without a structured log of each decision the agent makes, there is no way to investigate a problem in production"
     ],
     "metrics": [
       {
@@ -63,38 +63,87 @@
       }
     ],
     "demonstrates": [
-      "ADK + MCP Toolbox as the integration layer",
-      "Cloud Run for serverless deployment",
-      "BigQuery as the primary analytical data source"
+      "ADK for the agent, MCP Toolbox for the tools",
+      "Cloud Run for deployment",
+      "BigQuery queried directly"
     ],
     "decisions": [
       {
-        "title": "ADK + MCP Toolbox as the integration layer",
-        "reasoning": "Google's ADK (Agent Development Kit) offers native abstractions for orchestrating agents in the Vertex AI ecosystem. MCP Toolbox allows exposing business tools in a standardized way without direct model coupling."
+        "title": "ADK for the agent, MCP Toolbox for the tools",
+        "reasoning": "Google's ADK already comes with agent orchestration and works with Vertex AI. MCP Toolbox offers the tools in a standard way, without tying them to the model."
       },
       {
-        "title": "Cloud Run for serverless deployment",
-        "reasoning": "Scales to zero for infrequent invocations, native integration with Vertex AI and GCP IAM, no infrastructure management overhead."
+        "title": "Cloud Run for deployment",
+        "reasoning": "It shuts down on its own when nobody is using it, already integrates with Vertex AI and Google Cloud access control, and has no server to manage."
       },
       {
-        "title": "BigQuery as the primary analytical data source",
-        "reasoning": "Eliminates the need for a separate cache layer. The agent queries BigQuery directly via generated SQL, with paginated results to fit within context."
+        "title": "BigQuery queried directly",
+        "reasoning": "The agent generates the SQL and queries BigQuery with no cache layer in between. Results come in pages to fit in the context."
       }
     ],
-    "tradeoffs": "MCP Toolbox adds an indirection layer that increases latency by ~200ms per tool call. Acceptable for conversational use cases, but not for high-frequency pipelines.",
-    "implementation": "Each agent is a Cloud Run service with tool configuration in YAML. MCP Toolbox manages authentication and API exposure for Jira and Looker. The Python orchestrator uses ADK to decide which tool to invoke based on conversation context.",
+    "tradeoffs": "Going through MCP Toolbox adds about 200 ms to each tool call. In a conversation, that is acceptable. In a high-frequency pipeline, it would not be.",
+    "implementation": "Each agent is a service on Cloud Run, with its tools configured in YAML. MCP Toolbox takes care of authentication and gives access to the Jira and Looker APIs. The orchestrator, in Python, uses ADK to choose the tool based on the context of the conversation.",
     "narrative": [],
+    "key_point": "MCP Toolbox: it authenticates and exposes the tools, so the model never reaches internal APIs directly.",
+    "flow": [
+      "Example: someone asks “which critical tickets were opened this week?”",
+      "The orchestrator reads the request with the model and picks the tool.",
+      "MCP Toolbox authenticates the call and queries Jira.",
+      "The orchestrator sums up the result and replies in the conversation."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Agentes de IA com ADK",
+      "tagline": "Agentes que consultam Jira, Looker e BigQuery sem expor as APIs internas ao modelo.",
+      "summary": "Agentes que respondem a perguntas de negócio consultando Jira, Looker e BigQuery. O MCP Toolbox controla o acesso, e tudo roda no Cloud Run com Vertex AI.",
+      "context": "A equipe queria perguntar em texto e receber dados de negócio que estavam no Jira, no Looker e no BigQuery. O agente precisava consultar essas fontes sozinho, sem que o modelo tivesse acesso direto às APIs internas.",
+      "challenges": [
+        "Coordenar três ferramentas sem que o agente entrasse em loop",
+        "Proteger o acesso a dados sensíveis no Google Cloud",
+        "Manter conversas longas dentro do limite de tokens",
+        "Rodar no Cloud Run sem que a primeira resposta demorasse demais (cold start)"
+      ],
+      "learnings": [
+        "Mostrar ao modelo, com exemplos, quando não usar uma ferramenta reduz as chamadas desnecessárias em cerca de 40%",
+        "Agentes separados por assunto (dados, projetos, relatórios) são mais confiáveis do que um agente genérico com muitas ferramentas",
+        "Sem um log estruturado de cada decisão do agente, não dá para investigar um problema em produção"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "ADK para o agente, MCP Toolbox para as ferramentas",
+          "reasoning": "O ADK, do Google, já traz a orquestração de agentes e funciona com o Vertex AI. O MCP Toolbox oferece as ferramentas de um jeito padronizado, sem amarrá-las ao modelo."
+        },
+        {
+          "title": "Cloud Run para publicar",
+          "reasoning": "Desliga sozinho quando ninguém usa, já se integra ao Vertex AI e ao controle de acesso do Google Cloud e não tem servidor para administrar."
+        },
+        {
+          "title": "BigQuery consultado direto",
+          "reasoning": "O agente gera o SQL e consulta o BigQuery sem uma camada de cache no meio. Os resultados vêm paginados para caber no contexto."
+        }
+      ],
+      "tradeoffs": "Passar pelo MCP Toolbox soma cerca de 200 ms a cada chamada de ferramenta. Em uma conversa, isso é aceitável. Em um pipeline de alta frequência, não seria.",
+      "implementation": "Cada agente é um serviço no Cloud Run, com as ferramentas configuradas em YAML. O MCP Toolbox cuida da autenticação e dá acesso às APIs do Jira e do Looker. O orquestrador, em Python, usa o ADK para escolher a ferramenta a partir do contexto da conversa.",
+      "narrative": [],
+      "key_point": "O MCP Toolbox: ele autentica e expõe as ferramentas, e o modelo nunca acessa as APIs internas diretamente.",
+      "flow": [
+        "Exemplo: alguém pergunta “quais chamados críticos abriram esta semana?”",
+        "O orquestrador interpreta o pedido com o modelo e escolhe a ferramenta.",
+        "O MCP Toolbox autentica a chamada e consulta o Jira.",
+        "O orquestrador resume o resultado e responde na conversa."
+      ]
+    }
   },
   {
     "id": "ai-delivery-workspace",
     "type": "project",
-    "title": "AI Delivery Workspace",
+    "title": "AI delivery workspace",
     "domain": "AI Agents",
-    "summary": "SPA that operationalizes delivery methodology: projects, iterations, versioned artifacts, and async AI document pipelines with dependency-aware generation and in-browser editing.",
+    "summary": "Brings projects, iterations and versioned documents into one application. AI generates each document in the background, and only after the documents before it are validated.",
     "slug": "/work/ai-delivery-workspace",
     "technologies": [
       "TypeScript",
@@ -123,64 +172,117 @@
       "AI Agents"
     ],
     "difficulty": "intermediate",
-    "featured": false,
+    "featured": true,
     "related_projects": [
       "ai-agents-adk",
       "astra",
       "drop"
     ],
-    "tagline": "Methodology-driven project workspace with AI-assisted document generation",
-    "context": "The team needed a workspace to run software-delivery methodology end to end: manage projects and iterations, collect input artifacts, generate PRDs and downstream deliverables with AI assistance, track approval status, and edit or compare document versions without leaving the browser.",
+    "tagline": "One place to run projects, where AI writes the documents in the right order.",
+    "context": "The team needed one place to follow its delivery methodology: organize projects and iterations, collect the input files, generate PRDs and other documents with the help of AI, track approvals and compare versions without leaving the browser.",
     "challenges": [
-      "Orchestrating long-running document generation without blocking the UI",
-      "Enforcing dependency order between document types so generation quality does not degrade",
-      "Supporting rich in-browser editing and version compare for markdown and structured backlogs",
-      "Authenticating a public SPA against an OIDC identity provider while calling BaaS APIs and automation webhooks"
+      "Generating long documents without freezing the screen",
+      "Respecting the order between documents, so quality does not drop",
+      "Editing and comparing versions in the browser, for both markdown texts and backlogs",
+      "Authenticating a public frontend through OIDC while also calling the backend and the automation webhooks"
     ],
     "learnings": [
-      "Validated upstream references materially improve AI document quality versus generating from raw uploads alone",
-      "Legacy type aliases are needed when artifact slugs evolve across partial deploys",
-      "Paste contamination from form boundaries must be stripped before documents land in the editor"
+      "Starting from validated documents improves the result a lot, compared with generating from the raw files alone",
+      "When a document type changes its name, the old name has to keep working until the update reaches every part",
+      "Text pasted from elsewhere brings hidden formatting, which has to go before it enters the editor"
     ],
     "metrics": [],
     "demonstrates": [
-      "BaaS for CRUD and file storage, automation platform for AI generation",
-      "Artifact dependency matrix before generation",
-      "TipTap editors plus Myers diff for version compare",
-      "Async generation UX with polling"
+      "Supabase for the data, n8n for generation",
+      "Dependency matrix before generating",
+      "TipTap editor and a custom comparison",
+      "Generation in the background"
     ],
     "decisions": [
       {
-        "title": "BaaS for CRUD and file storage, automation platform for AI generation",
-        "reasoning": "Edge functions and object storage handle projects, iterations, and artifact files. Document generation posts structured payloads to automation webhooks that read from storage and write results back, keeping the SPA thin and pipelines swappable."
+        "title": "Supabase for the data, n8n for generation",
+        "reasoning": "Supabase stores projects, iterations and files. Generation runs in n8n workflows, which read the files and save the result. The frontend stays light, and the workflows can be swapped."
       },
       {
-        "title": "Artifact dependency matrix before generation",
-        "reasoning": "Downstream artifacts require validated upstream documents. A typed dependency matrix blocks generation until references exist, improving output quality and reducing wasted pipeline runs."
+        "title": "Dependency matrix before generating",
+        "reasoning": "A document is only generated when the ones it is based on have already been validated. That improves the result and avoids wasted runs."
       },
       {
-        "title": "TipTap editors plus Myers diff for version compare",
-        "reasoning": "TipTap covers markdown/HTML editing with paste sanitization; a custom Myers/LCS diff powers side-by-side version compare for large documents without shipping a heavy third-party stack."
+        "title": "TipTap editor and a custom comparison",
+        "reasoning": "TipTap edits markdown and HTML and cleans up what is pasted from outside. The side-by-side comparison uses the Myers algorithm and handles large documents without a heavy library."
       },
       {
-        "title": "Async generation UX with polling",
-        "reasoning": "Long workflows cannot return synchronously. A generation context plus polling refreshes artifact status lists until processing completes or fails."
+        "title": "Generation in the background",
+        "reasoning": "The workflows take time, so the screen does not wait for the response. It checks the progress until generation finishes or fails."
       }
     ],
-    "tradeoffs": "Coupling to external automation workflows means pipeline changes can break the SPA contract. That is mitigated with typed payloads and env-specific webhook bases. Polling is simpler than websockets but adds request noise on long jobs. Embedding an OIDC client secret in a SPA is a security smell; password-grant convenience traded for a weaker public-client model that should move to a proper public OIDC flow.",
-    "implementation": "React/Vite SPA with protected routes, project tables, ideation workspace, drag-drop uploads to object storage, TipTap and hierarchical backlog editors, version compare, and multi-env CI/CD serving via nginx with health probes.",
+    "tradeoffs": "Because generation depends on external workflows, a change in them can break the frontend. Messages with a defined format and one webhook address per environment reduce that risk. Checking the progress is simpler than using websockets, but it creates many requests on long tasks.",
+    "implementation": "A React and Vite application with protected routes, project tables, an ideation area, drag-and-drop upload, text and backlog editors, and version comparison. It is served by nginx, with health checks, and deployed through CI/CD to more than one environment.",
     "narrative": [],
+    "key_point": "The dependency matrix: no document is generated before the documents it builds on are validated.",
+    "flow": [
+      "Someone asks for a document, and the matrix checks that the earlier ones are validated.",
+      "If one is missing, the request stops there. If not, it goes on in the background.",
+      "The pipeline reads the files, calls the model and saves the generated document.",
+      "The workspace follows the status and opens the new version for editing."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Workspace de delivery com IA",
+      "tagline": "Um lugar para conduzir projetos em que a IA escreve os documentos na ordem certa.",
+      "summary": "Reúne projetos, iterações e documentos versionados em uma só aplicação. A IA gera cada documento em segundo plano, e só depois que os documentos anteriores estão validados.",
+      "context": "O time precisava de um lugar só para seguir a metodologia de delivery: organizar projetos e iterações, juntar os arquivos de entrada, gerar PRDs e outros documentos com ajuda de IA, acompanhar aprovações e comparar versões sem sair do navegador.",
+      "challenges": [
+        "Gerar documentos longos sem travar a tela",
+        "Respeitar a ordem entre os documentos, para a qualidade não cair",
+        "Editar e comparar versões no navegador, tanto de textos em markdown quanto de backlogs",
+        "Autenticar um frontend público por OIDC e ainda chamar o backend e os webhooks de automação"
+      ],
+      "learnings": [
+        "Partir de documentos já validados melhora bastante o resultado, em comparação com gerar só a partir dos arquivos brutos",
+        "Quando um tipo de documento muda de nome, o nome antigo precisa continuar valendo enquanto a atualização não chega a todas as partes",
+        "Texto colado de outro lugar traz formatação escondida, que precisa sair antes de entrar no editor"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "Supabase para os dados, n8n para a geração",
+          "reasoning": "O Supabase guarda projetos, iterações e arquivos. A geração roda em fluxos do n8n, que leem os arquivos e gravam o resultado. O frontend fica leve, e os fluxos podem ser trocados."
+        },
+        {
+          "title": "Matriz de dependências antes de gerar",
+          "reasoning": "Um documento só é gerado quando aqueles em que ele se baseia já foram validados. Isso melhora o resultado e evita execuções perdidas."
+        },
+        {
+          "title": "Editor TipTap e comparação feita sob medida",
+          "reasoning": "O TipTap edita markdown e HTML e limpa o que vem colado de fora. A comparação lado a lado usa o algoritmo de Myers e aguenta documentos grandes sem uma biblioteca pesada."
+        },
+        {
+          "title": "Geração em segundo plano",
+          "reasoning": "Os fluxos demoram, então a tela não fica esperando a resposta. Ela consulta o andamento até a geração terminar ou falhar."
+        }
+      ],
+      "tradeoffs": "Como a geração depende de fluxos externos, uma mudança neles pode quebrar o frontend. Mensagens com formato definido e um endereço de webhook por ambiente reduzem esse risco. Consultar o andamento é mais simples do que usar websocket, mas gera muitas requisições em tarefas longas.",
+      "implementation": "Aplicação em React e Vite, com rotas protegidas, tabelas de projetos, área de ideação, upload por arrastar e soltar, editores de texto e de backlog e comparação de versões. É servida por nginx, com verificação de saúde, e publicada por CI/CD em mais de um ambiente.",
+      "narrative": [],
+      "key_point": "A matriz de dependências: nenhum documento é gerado antes de os documentos em que ele se baseia estarem validados.",
+      "flow": [
+        "Alguém pede um documento, e a matriz confere se os anteriores estão validados.",
+        "Se falta algum, o pedido para ali. Se está tudo certo, segue em segundo plano.",
+        "O pipeline lê os arquivos, chama o modelo e grava o documento gerado.",
+        "O workspace acompanha o status e abre a nova versão para edição."
+      ]
+    }
   },
   {
     "id": "budget-diarization-platform",
     "type": "project",
-    "title": "Budget Diarization Platform",
+    "title": "Monthly budget split by day",
     "domain": "Data Engineering",
-    "summary": "Replaced a spreadsheet-heavy monthly planning cycle with a guided wizard that validates inputs, applies historical share weights, preserves monthly totals under calibration, and exports versioned warehouse-shaped files.",
+    "summary": "Replaced a monthly cycle run on spreadsheets. The system validates inputs, splits the month using each store’s history and keeps the totals when someone adjusts a value.",
     "slug": "/work/budget-diarization-platform",
     "technologies": [
       "TypeScript",
@@ -217,58 +319,111 @@
       "ai-delivery-workspace",
       "astra"
     ],
-    "tagline": "Monthly commercial budget split into daily store-category rows with audited calibration",
-    "context": "The team needed to automate monthly multi-store commercial budget planning: turning monthly totals into daily amounts by store and category with fidelity to warehouse conventions, instead of fragile spreadsheet workflows.",
+    "tagline": "The monthly budget becomes daily values per store and category, with audited adjustments.",
+    "context": "The team needed to automate the commercial budget of several stores: turning the monthly total into values per day, store and category, following the conventions of the data warehouse. Before, this depended on fragile spreadsheets.",
     "challenges": [
-      "Enforcing accounting identities and signed deduction conventions aligned to the warehouse",
-      "Deriving daily share weights from historical revenue when some store-days are closed or missing history",
-      "Allowing manual calibration without breaking monthly gross-revenue and profit totals",
-      "Keeping a strict dual-database boundary: read-only warehouse history vs. app persistence for versioned exports"
+      "Making the accounts close with the same deduction signs the warehouse uses",
+      "Calculating the weight of each day when the store was closed or has no history",
+      "Allowing manual adjustments without breaking the monthly totals for gross revenue and profit",
+      "Keeping the two databases well apart: one only to read the history, the other to store the exported versions"
     ],
     "learnings": [
-      "Warehouse sign conventions for taxes and cost deductions must be normalized at ingest or identity checks fire false positives",
-      "Closed-store days require share renormalization; otherwise daily rows underfill the monthly total",
-      "Chunked persistence is necessary once export payloads hit reverse-proxy body limits. Draft abort prevents orphan partial versions"
+      "The signs of taxes and deductions have to be standardized on entry. Without that, validation reports errors that do not exist",
+      "A day when the store is closed requires recalculating the weights, or the days add up to less than the monthly total",
+      "When the file exceeds the proxy limit, saving in parts is the only way. Canceling the draft that failed avoids half-finished versions"
     ],
     "metrics": [],
     "demonstrates": [
-      "Historical share-based diarization with uniform fallback",
-      "Pluggable calendar reference strategies",
-      "Calibration with locks, proportional redistribution, and audit log",
-      "Chunked versioned export persistence"
+      "Weight of the day from history",
+      "A reference calendar that can be swapped",
+      "Manual adjustment with locks and a record",
+      "Export saved in parts"
     ],
     "decisions": [
       {
-        "title": "Historical share-based diarization with uniform fallback",
-        "reasoning": "Daily weights come from historical gross revenue per store×category. When history is missing, uniform shares keep the cycle unblocked; closed days trigger renormalization so monthly totals still close."
+        "title": "Weight of the day from history",
+        "reasoning": "Each day gets a share based on the gross revenue that store has had in that category. With no history, the split is even. When the store closes on a given day, the weights are recalculated so the month still adds up."
       },
       {
-        "title": "Pluggable calendar reference strategies",
-        "reasoning": "Default mapping uses a fixed day offset that preserves weekday. An alternate strategy maps the N-th weekday occurrence in the prior year. A strategy registry keeps the UI and rematerialization path swappable without rewriting the share engine."
+        "title": "A reference calendar that can be swapped",
+        "reasoning": "The default compares each day with the same weekday in the previous year. The other option uses the same occurrence in the month, such as the first Monday. Changing the rule does not touch the calculation."
       },
       {
-        "title": "Calibration with locks, proportional redistribution, and audit log",
-        "reasoning": "Planners can adjust selected fields at row, day, or store-day scope. Locked rows are excluded from redistribution; complementary fields are rateio'd so monthly invariants hold. Every change stores justification and snapshots for undo."
+        "title": "Manual adjustment with locks and a record",
+        "reasoning": "The team adjusts a row, a day or one day of a store. What is locked does not change, and the difference is redistributed to keep the monthly total. Each change stores its reason and can be undone."
       },
       {
-        "title": "Chunked versioned export persistence",
-        "reasoning": "Large warehouse-shaped exports are persisted in begin/append/finalize steps to avoid proxy size limits, with abort on failure and a current-version flag for history rehydrate."
+        "title": "Export saved in parts",
+        "reasoning": "Large files are saved in steps, so they stay under the size limit of the proxy. If something fails, the save is canceled. A flag shows which version is the current one."
       }
     ],
-    "tradeoffs": "Output quality depends on warehouse history coverage. Thin history falls back to uniform shares and needs more calibration. The multi-step wizard is heavier than a single spreadsheet, but critical validation gates and auditability outweigh the friction.",
-    "implementation": "Full-stack TypeScript app (TanStack Start) with a Zustand-backed wizard: upload, validate, reference mapping, diarization, calibration, holidays, export, and history. Server functions talk to SQL Server for historical shares and MySQL for versioned exports via dbmate migrations. Docker image deployed to Kubernetes through a CI pipeline.",
+    "tradeoffs": "The result depends on the history available in the warehouse. With little history, the split is even and needs more manual adjustment. The step-by-step process is heavier than a single spreadsheet, but the validations and the record of changes make up for it.",
+    "implementation": "A TypeScript application with TanStack Start. The steps go from upload to export, through validation, reference calendar, split by day, adjustments and holidays. The server reads the history from SQL Server and saves the versions in MySQL. The Docker image goes to Kubernetes through a CI pipeline.",
     "narrative": [],
+    "key_point": "Calibration: someone adjusts a day by hand, and the system redistributes the difference so the monthly total still adds up.",
+    "flow": [
+      "The team uploads the monthly totals, and validation checks the accounting rules.",
+      "The history of each store sets how much of the month goes to each day.",
+      "Someone adjusts a day by hand, and the system redistributes the difference.",
+      "The reason for the change is recorded, and the result goes out as a new version."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Orçamento mensal dividido por dia",
+      "tagline": "O orçamento do mês vira valores diários por loja e categoria, com ajuste auditado.",
+      "summary": "Substituiu um ciclo mensal feito em planilhas. O sistema valida as entradas, divide o mês pelo histórico de cada loja e mantém os totais quando alguém ajusta um valor.",
+      "context": "O time precisava automatizar o orçamento comercial de várias lojas: transformar o total do mês em valores por dia, loja e categoria, seguindo as convenções do data warehouse. Antes, isso dependia de planilhas frágeis.",
+      "challenges": [
+        "Fazer as contas fecharem com os mesmos sinais de dedução que o warehouse usa",
+        "Calcular o peso de cada dia quando a loja fechou ou não tem histórico",
+        "Permitir ajuste à mão sem quebrar os totais de receita bruta e lucro do mês",
+        "Separar bem os dois bancos: um só para ler o histórico, outro para guardar as versões exportadas"
+      ],
+      "learnings": [
+        "Os sinais de impostos e deduções precisam ser padronizados na entrada. Sem isso, a validação acusa erro onde não há",
+        "Dia de loja fechada exige recalcular os pesos, senão a soma dos dias fica abaixo do total do mês",
+        "Quando o arquivo passa do limite do proxy, só gravando em partes. Cancelar o rascunho que falhou evita versões pela metade"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "Peso do dia pelo histórico",
+          "reasoning": "Cada dia recebe uma fatia conforme a receita bruta que aquela loja já teve naquela categoria. Sem histórico, a divisão é por igual. Quando a loja fecha em algum dia, os pesos são recalculados para o mês continuar fechando."
+        },
+        {
+          "title": "Calendário de referência que pode ser trocado",
+          "reasoning": "O padrão compara cada dia com o mesmo dia da semana no ano anterior. A outra opção usa a mesma ocorrência no mês, como a primeira segunda-feira. Trocar a regra não mexe no cálculo."
+        },
+        {
+          "title": "Ajuste à mão com trava e registro",
+          "reasoning": "O time ajusta uma linha, um dia ou um dia de uma loja. O que está travado não muda, e a diferença é redistribuída para manter o total do mês. Cada mudança guarda o motivo e pode ser desfeita."
+        },
+        {
+          "title": "Exportação gravada em partes",
+          "reasoning": "Arquivos grandes são gravados em etapas, para não passar do limite de tamanho do proxy. Se algo falha, a gravação é cancelada. Uma marca indica qual é a versão atual."
+        }
+      ],
+      "tradeoffs": "O resultado depende do histórico que existe no warehouse. Com pouco histórico, a divisão fica por igual e pede mais ajuste à mão. O processo em etapas é mais pesado do que uma planilha só, mas as validações e o registro das mudanças compensam.",
+      "implementation": "Aplicação em TypeScript com TanStack Start. As etapas vão do upload à exportação, passando por validação, calendário de referência, divisão por dia, ajustes e feriados. O servidor lê o histórico no SQL Server e grava as versões no MySQL. A imagem Docker vai para o Kubernetes por um pipeline de CI.",
+      "narrative": [],
+      "key_point": "A calibração: alguém ajusta um dia à mão, e o sistema redistribui a diferença para o total do mês continuar fechando.",
+      "flow": [
+        "O time envia os totais do mês, e a validação confere as regras contábeis.",
+        "O histórico de cada loja define quanto do mês cabe a cada dia.",
+        "Alguém ajusta um dia à mão, e o sistema redistribui a diferença.",
+        "O motivo do ajuste fica registrado, e o resultado sai em uma nova versão."
+      ]
+    }
   },
   {
     "id": "computer-vision-analytics",
     "type": "project",
-    "title": "Computer Vision Analytics",
+    "title": "People flow with computer vision",
     "domain": "Computer Vision",
-    "summary": "Computer vision pipeline for people counting and dwell time analysis generating real-time operational metrics.",
+    "summary": "Turns camera footage into people counts and dwell time, so operations can plan staffing and resources.",
     "slug": "/work/computer-vision-analytics",
     "technologies": [
       "Python",
@@ -296,46 +451,89 @@
       "ml-pipeline-simulator",
       "data-drift-demo"
     ],
-    "tagline": "People counting and dwell time for operational metrics",
-    "context": "Operations needed to understand people flow in physical spaces to optimize staffing and service scale.",
+    "tagline": "People counting and dwell time from camera footage.",
+    "context": "Operations needed to understand the flow of people in physical spaces to plan service staff and resources.",
     "challenges": [
-      "Detecting and tracking people with acceptable accuracy on limited hardware",
-      "Calculating dwell time even with partial camera occlusion",
-      "Aggregating real-time metrics without overloading the database"
+      "Detecting and following people with acceptable accuracy on limited hardware",
+      "Measuring dwell time even when a person is partially hidden",
+      "Calculating the metrics in real time without overloading the database"
     ],
     "learnings": [
-      "Calibrating the entry/exit counting line requires on-site testing in the physical space",
-      "Lighting varies greatly throughout the day. Histogram normalization improves detection consistency"
+      "The line that counts entries and exits is only well calibrated after testing on site",
+      "Light changes a lot during the day. Normalizing the image histogram makes detection more stable"
     ],
     "metrics": [],
     "demonstrates": [
-      "YOLO for detection + IoU-based tracker",
-      "In-memory aggregation with periodic flush"
+      "YOLO to detect, IoU to follow",
+      "Add up in memory, save by the minute"
     ],
     "decisions": [
       {
-        "title": "YOLO for detection + IoU-based tracker",
-        "reasoning": "YOLO offers adequate speed for real-time processing. IoU-based tracker is simple and robust enough for low-occlusion scenarios."
+        "title": "YOLO to detect, IoU to follow",
+        "reasoning": "YOLO is fast enough for real time. To link the same person from one frame to the next, measuring the overlap (IoU) is simple and works well when few people are hidden."
       },
       {
-        "title": "In-memory aggregation with periodic flush",
-        "reasoning": "Writing to the database every frame would be impractical. Accumulates in memory and persists in 1-minute windows."
+        "title": "Add up in memory, save by the minute",
+        "reasoning": "Writing to the database on every frame would not be feasible. The system accumulates the numbers in memory and saves them in 1-minute windows."
       }
     ],
-    "tradeoffs": "Data loss on crash between flushes. Acceptable given that operational metrics have tolerance for point-in-time data loss.",
-    "implementation": "OpenCV + YOLO pipeline running in a dedicated process. FastAPI exposing aggregated metrics. Dashboard with flow charts by hour.",
+    "tradeoffs": "If the process crashes between two writes, the data from that interval is lost. For operational metrics, an occasional loss like that is acceptable.",
+    "implementation": "A dedicated process runs OpenCV and YOLO. A FastAPI service delivers the aggregated metrics, and the dashboard shows the flow of each hour in charts.",
     "narrative": [],
+    "key_point": "In-memory aggregation: writing on every frame would not be viable, so the database only gets a summary of each period.",
+    "flow": [
+      "The camera sends video, and YOLO detects the people in each frame.",
+      "Tracking links the same person from one frame to the next.",
+      "Counts build up in memory and go to the database in batches.",
+      "The API delivers the metrics, and the dashboard shows the flow of each hour."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Fluxo de pessoas com visão computacional",
+      "tagline": "Contagem de pessoas e tempo de permanência a partir das câmeras.",
+      "summary": "Transforma a imagem das câmeras em contagem de pessoas e tempo de permanência, para a operação decidir escala e recursos.",
+      "context": "A operação precisava entender o fluxo de pessoas em espaços físicos para planejar a equipe e os recursos do atendimento.",
+      "challenges": [
+        "Detectar e acompanhar pessoas com precisão aceitável em um hardware limitado",
+        "Medir o tempo de permanência mesmo quando a pessoa fica parcialmente encoberta",
+        "Calcular as métricas em tempo real sem sobrecarregar o banco"
+      ],
+      "learnings": [
+        "A linha que conta entradas e saídas só fica bem calibrada com teste no próprio local",
+        "A luz muda muito ao longo do dia. Normalizar o histograma da imagem deixa a detecção mais estável"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "YOLO para detectar, IoU para acompanhar",
+          "reasoning": "O YOLO é rápido o bastante para tempo real. Para ligar a mesma pessoa de um quadro ao outro, medir a sobreposição (IoU) é simples e funciona bem quando pouca gente fica encoberta."
+        },
+        {
+          "title": "Somar na memória, gravar por minuto",
+          "reasoning": "Gravar no banco a cada quadro seria inviável. O sistema acumula os números na memória e grava em janelas de 1 minuto."
+        }
+      ],
+      "tradeoffs": "Se o processo cair entre duas gravações, os dados daquele intervalo se perdem. Para métricas de operação, uma perda pontual assim é aceitável.",
+      "implementation": "Um processo dedicado roda o OpenCV e o YOLO. Uma API em FastAPI entrega as métricas já agregadas, e o painel mostra o fluxo de cada hora em gráficos.",
+      "narrative": [],
+      "key_point": "A agregação em memória: gravar a cada quadro seria inviável, então o banco recebe só o resumo de cada período.",
+      "flow": [
+        "A câmera envia o vídeo, e o YOLO detecta as pessoas em cada quadro.",
+        "O rastreamento liga a mesma pessoa de um quadro ao outro.",
+        "As contagens se acumulam em memória e vão para o banco em lotes.",
+        "A API entrega as métricas, e o painel mostra o fluxo de cada hora."
+      ]
+    }
   },
   {
     "id": "gpos-payment-system",
     "type": "project",
-    "title": "GPOS Payment System",
+    "title": "PIX and card payments for terminals",
     "domain": "Payment Systems",
-    "summary": "Complete .NET/C# payment system with PIX, cards, mTLS, and remote terminal registration, eliminating the need to ship physical devices.",
+    "summary": "A .NET payment backend for PIX and cards, with mTLS authentication and remote terminal registration, so devices no longer need to be shipped for setup.",
     "slug": "/work/gpos-payment-system",
     "technologies": [
       ".NET",
@@ -362,18 +560,18 @@
     "related_projects": [
       "payment-integration-platform"
     ],
-    "tagline": ".NET/C# backend for PIX and cards with mTLS authentication",
-    "context": "The GPOS product needed a robust backend to process payments via PIX and cards, with mutual authentication between terminals and the server, and remote registration of new devices.",
+    "tagline": "A .NET backend where each terminal proves its identity with its own certificate.",
+    "context": "The GPOS terminals needed a backend to process PIX and card payments. Terminal and server had to identify themselves to each other, and a new device had to be registered remotely.",
     "challenges": [
-      "Implementing mTLS for mutual authentication between physical terminals and the server",
-      "Ensuring compliance with BACEN rules for PIX transactions",
-      "Eliminating the manual physical device shipping process for registration",
-      "Maintaining transactional consistency in unstable connection scenarios on terminals"
+      "Making terminal and server authenticate in both directions",
+      "Following the Brazilian Central Bank (BACEN) rules for PIX",
+      "Ending the physical shipping of a device just to register it",
+      "Keeping the transaction consistent when the terminal's connection is unstable"
     ],
     "learnings": [
-      "BACEN's PIX documentation is extensive but precise. Following it exactly avoids rejections during integration",
-      "Implementing a circuit breaker on PSP calls prevents cascade failures during bank unavailability",
-      "Immutable transaction logs are mandatory for auditing. Never UPDATE payment records"
+      "The PIX documentation is long but precise. Following it to the letter avoids rejections during integration",
+      "A circuit breaker on the calls to the PSP keeps a bank outage from bringing down the rest",
+      "Auditing requires a log that does not change. A payment record never gets an UPDATE"
     ],
     "metrics": [
       {
@@ -390,38 +588,87 @@
       }
     ],
     "demonstrates": [
-      "mTLS for bilateral terminal-server authentication",
+      "mTLS between terminal and server",
       "Remote terminal registration",
-      ".NET as the primary runtime"
+      ".NET as the foundation"
     ],
     "decisions": [
       {
-        "title": "mTLS for bilateral terminal-server authentication",
-        "reasoning": "Physical terminals cannot depend on user-rotatable credentials. Client certificates installed on the terminal ensure device identity without human intervention."
+        "title": "mTLS between terminal and server",
+        "reasoning": "A physical terminal cannot depend on a password that a user changes. The certificate installed on it proves the identity of the device without anyone having to step in."
       },
       {
         "title": "Remote terminal registration",
-        "reasoning": "The previous process required physically sending the device for configuration. The new flow allows registration via authenticated API during onboarding, significantly reducing logistics costs."
+        "reasoning": "Before, the device had to be shipped for setup. Now, registration goes through an authenticated API when the terminal comes into use, with a much lower logistics cost."
       },
       {
-        "title": ".NET as the primary runtime",
-        "reasoning": "Already established stack at the company with mature libraries for PIX (BACEN SPI) and card brand integrations via ISO 8583."
+        "title": ".NET as the foundation",
+        "reasoning": "The company already used .NET, which has mature libraries for PIX and for the card networks, through ISO 8583."
       }
     ],
-    "tradeoffs": "mTLS adds complexity to certificate lifecycle management (expiration, revocation). It was necessary to implement an automatic renewal process before expiry.",
-    "implementation": ".NET 8 with ASP.NET Core, Kestrel configuration for mTLS with private CA validation. PIX implemented following the BACEN SPI specification. Terminal registration via authenticated endpoint with multiple verification factors.",
+    "tradeoffs": "With mTLS, the certificates become one more thing to manage, because they expire and can be revoked. An automatic renewal before the expiry date had to be built.",
+    "implementation": "A .NET 8 backend with ASP.NET Core. Kestrel validates the mTLS certificates against a private certificate authority. PIX follows the SPI specification from the Central Bank. Terminal registration goes through an authenticated endpoint, with more than one verification factor.",
     "narrative": [],
+    "key_point": "MTLS: the certificate installed on the terminal proves which device it is, with no password involved.",
+    "flow": [
+      "The terminal opens the connection with its own certificate, and the server checks who it is.",
+      "With both sides identified, the backend receives the transaction.",
+      "The charge goes out through PIX or the card network.",
+      "The transaction stays in a log that is never changed."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Pagamentos PIX e cartão para terminais",
+      "tagline": "Backend .NET em que cada terminal prova sua identidade com certificado próprio.",
+      "summary": "Backend de pagamentos em .NET para PIX e cartões, com autenticação mTLS e registro remoto de terminais, sem enviar o aparelho para configuração.",
+      "context": "Os terminais GPOS precisavam de um backend para processar pagamentos por PIX e cartão. Terminal e servidor tinham que se identificar um para o outro, e um aparelho novo devia ser registrado à distância.",
+      "challenges": [
+        "Fazer terminal e servidor se autenticarem nos dois sentidos",
+        "Seguir as regras do Banco Central (BACEN) para o PIX",
+        "Acabar com o envio físico do aparelho só para registrá-lo",
+        "Manter a transação consistente quando a conexão do terminal é instável"
+      ],
+      "learnings": [
+        "A documentação do PIX é extensa, mas precisa. Seguir à risca evita rejeições na integração",
+        "Um circuit breaker nas chamadas ao PSP impede que a queda do banco derrube o resto",
+        "Auditoria exige um log que não muda. Registro de pagamento nunca recebe UPDATE"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "mTLS entre terminal e servidor",
+          "reasoning": "Um terminal físico não pode depender de senha trocada por um usuário. O certificado instalado nele prova a identidade do aparelho sem ninguém precisar intervir."
+        },
+        {
+          "title": "Registro remoto de terminais",
+          "reasoning": "Antes, o aparelho precisava ser enviado para configuração. Agora, o registro é feito por uma API autenticada quando o terminal entra em uso, com um custo de logística bem menor."
+        },
+        {
+          "title": ".NET como base",
+          "reasoning": "A empresa já usava .NET, que tem bibliotecas maduras para o PIX e para as bandeiras de cartão, via ISO 8583."
+        }
+      ],
+      "tradeoffs": "Com mTLS, os certificados viram mais uma coisa para administrar, porque vencem e podem ser revogados. Foi preciso criar uma renovação automática antes do vencimento.",
+      "implementation": "Backend em .NET 8 com ASP.NET Core. O Kestrel valida os certificados do mTLS com uma autoridade certificadora privada. O PIX segue a especificação do SPI, do Banco Central. O registro de terminais passa por um endpoint autenticado, com mais de um fator de verificação.",
+      "narrative": [],
+      "key_point": "O mTLS: o certificado instalado no terminal prova a identidade do aparelho sem depender de senha.",
+      "flow": [
+        "O terminal abre a conexão com o próprio certificado, e o servidor confere quem ele é.",
+        "Com os dois lados identificados, o backend recebe a transação.",
+        "A cobrança segue por PIX ou pela bandeira do cartão.",
+        "A transação fica em um log que nunca é alterado."
+      ]
+    }
   },
   {
     "id": "payment-integration-platform",
     "type": "project",
-    "title": "Payment Integration Platform",
+    "title": "Stripe payment integration",
     "domain": "Payment Systems",
-    "summary": "Full Stripe integration: webhooks, automated checkout, subscription management, and failed payment recovery.",
+    "summary": "End-to-end Stripe integration: checkout, subscriptions with plan changes and failed payment recovery, without processing the same event twice.",
     "slug": "/work/payment-integration-platform",
     "technologies": [
       "Python",
@@ -449,18 +696,18 @@
       "gpos-payment-system",
       "retry-failure-simulator"
     ],
-    "tagline": "Stripe event-driven: checkout, subscriptions, and lifecycle management",
-    "context": "The product needed to support recurring payments with multiple plans, real-time upgrades/downgrades, and automatic delinquency recovery.",
+    "tagline": "Checkout, subscriptions and failed payment recovery, driven by events.",
+    "context": "The product needed to charge subscriptions with several plans, allow plan changes on the spot and recover failed payments on its own.",
     "challenges": [
-      "Ensuring idempotency in Stripe webhook processing (events can arrive duplicated)",
-      "Synchronizing subscription state between Stripe and the local database without inconsistency",
-      "Managing plan transitions (upgrade/downgrade) with correct proration",
-      "Recovering failed payments with intelligent retry without spamming the customer"
+      "Not processing the same event twice, since Stripe may send it again",
+      "Keeping the subscription the same in Stripe and in the local database",
+      "Charging the right prorated amount when the plan changes",
+      "Retrying failed payments without flooding the customer with notices"
     ],
     "learnings": [
-      "Testing webhooks locally with Stripe CLI before production saves hours of debugging",
-      "Logging the full event payload (truncated) makes payment dispute auditing easier",
-      "Implementing a webhook delivery log allows manual reprocessing when needed"
+      "Testing the webhooks with the Stripe CLI before going to production saves hours of debugging",
+      "Keeping the content of the event in the log, even truncated, helps audit payment disputes",
+      "With a delivery record of the webhooks, an event can be reprocessed by hand when needed"
     ],
     "metrics": [
       {
@@ -477,38 +724,87 @@
       }
     ],
     "demonstrates": [
-      "Event-driven via webhooks with idempotency",
-      "Local state as the source of truth for the application",
-      "Checkout Session vs. Payment Intent"
+      "Webhooks with idempotency",
+      "The local database answers for the subscription",
+      "Checkout Session for purchases, Payment Intent for renewals"
     ],
     "decisions": [
       {
-        "title": "Event-driven via webhooks with idempotency",
-        "reasoning": "Each Stripe event is processed exactly once using the event ID as an idempotency key in the database. Guarantees consistency even with Stripe retries."
+        "title": "Webhooks with idempotency",
+        "reasoning": "The ID of each Stripe event becomes a key in the database. If the same event arrives again, it is ignored, and the data stays consistent."
       },
       {
-        "title": "Local state as the source of truth for the application",
-        "reasoning": "The application maintains its own subscription model synchronized via webhooks. This allows fast queries without dependence on Stripe API latency."
+        "title": "The local database answers for the subscription",
+        "reasoning": "The application keeps its own copy of the subscription, updated by the webhooks. Queries are fast and do not depend on the Stripe API."
       },
       {
-        "title": "Checkout Session vs. Payment Intent",
-        "reasoning": "Checkout Session for new flows (UI hosted by Stripe, smaller PCI surface). Payment Intent only for automatic renewals already authorized."
+        "title": "Checkout Session for purchases, Payment Intent for renewals",
+        "reasoning": "For new purchases, the payment screen belongs to Stripe, which reduces the part of the system subject to PCI rules. Payment Intent is only used for renewals that are already authorized."
       }
     ],
-    "tradeoffs": "Maintaining a local duplicate state requires periodic reconciliation with the Stripe API to detect drift. A daily reconciliation job was sufficient for the current volume.",
-    "implementation": "FastAPI receives Stripe webhooks with HMAC signature verification. Each event type has a dedicated handler. Subscription state saved in PostgreSQL with status enum (active, past_due, canceled, trialing).",
+    "tradeoffs": "Having a local copy means comparing it with Stripe from time to time to find differences. For the current volume, one job a day was enough.",
+    "implementation": "A FastAPI service receives the Stripe webhooks and checks the HMAC signature. Each event type has its own handler. The state of the subscription is stored in PostgreSQL, with four possible values: active, past due, canceled and trial.",
     "narrative": [],
+    "key_point": "Idempotency: Stripe may resend the same event, and the charge is still processed only once.",
+    "flow": [
+      "Stripe reports a change in a charge, and the API verifies the event signature.",
+      "The event ID becomes a key in the database. If it has been there before, the resend is ignored.",
+      "The handler for that event type updates the customer's subscription.",
+      "Once a day, a job compares the database with Stripe and flags any difference."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Integração de pagamentos com Stripe",
+      "tagline": "Checkout, assinaturas e recuperação de cobranças que falharam, orientados a eventos.",
+      "summary": "Integração completa com Stripe: checkout, assinaturas com troca de plano e recuperação de pagamentos que falharam, sem processar o mesmo evento duas vezes.",
+      "context": "O produto precisava cobrar assinaturas com vários planos, permitir a troca de plano na hora e recuperar sozinho os pagamentos que falhavam.",
+      "challenges": [
+        "Não processar duas vezes o mesmo evento, já que o Stripe pode reenviar",
+        "Manter a assinatura igual no Stripe e no banco local",
+        "Cobrar o valor proporcional certo na troca de plano",
+        "Tentar de novo os pagamentos que falharam sem encher o cliente de avisos"
+      ],
+      "learnings": [
+        "Testar os webhooks com o Stripe CLI antes de ir para produção economiza horas de depuração",
+        "Guardar o conteúdo do evento no log, mesmo truncado, ajuda a auditar disputas de pagamento",
+        "Com um registro de entrega dos webhooks, dá para reprocessar um evento à mão quando é preciso"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "Webhooks com idempotência",
+          "reasoning": "O ID de cada evento do Stripe vira chave no banco. Se o mesmo evento chegar de novo, ele é ignorado, e os dados continuam consistentes."
+        },
+        {
+          "title": "O banco local responde pela assinatura",
+          "reasoning": "A aplicação mantém a própria cópia da assinatura, atualizada pelos webhooks. As consultas são rápidas e não dependem da API do Stripe."
+        },
+        {
+          "title": "Checkout Session para compras, Payment Intent para renovações",
+          "reasoning": "Nas compras novas, a tela de pagamento é do Stripe, o que reduz a parte do sistema sujeita às regras do PCI. O Payment Intent fica só para renovações já autorizadas."
+        }
+      ],
+      "tradeoffs": "Ter uma cópia local exige comparar com o Stripe de tempos em tempos para achar diferenças. Para o volume atual, um job por dia foi suficiente.",
+      "implementation": "Uma API em FastAPI recebe os webhooks do Stripe e confere a assinatura HMAC. Cada tipo de evento tem o próprio handler. O estado da assinatura fica no PostgreSQL, com quatro situações: ativa, em atraso, cancelada e em período de teste.",
+      "narrative": [],
+      "key_point": "A idempotência: o Stripe pode reenviar o mesmo evento, e a cobrança continua sendo processada uma vez só.",
+      "flow": [
+        "O Stripe avisa que uma cobrança mudou, e a API valida a assinatura do evento.",
+        "O ID do evento vira chave no banco. Se ele já passou por ali, o reenvio é ignorado.",
+        "O handler daquele tipo de evento atualiza a assinatura do cliente.",
+        "Uma vez por dia, um job compara o banco com o Stripe e aponta diferenças."
+      ]
+    }
   },
   {
     "id": "service-licensing-system",
     "type": "project",
-    "title": "Service Licensing System",
+    "title": "Service licensing",
     "domain": "Backend Engineering",
-    "summary": "Licensing system with token activation, granular permission control, and complete admin panel.",
+    "summary": "Controls access to the features of each plan, with customers activating on their own and licenses managed in one place.",
     "slug": "/work/service-licensing-system",
     "technologies": [
       "C#",
@@ -535,46 +831,89 @@
     "related_projects": [
       "payment-integration-platform"
     ],
-    "tagline": "Token activation, permission management, and admin CRUDs",
-    "context": "The product needed to control access to features by license plan, with self-service activation and centralized admin management.",
+    "tagline": "Single-use token activation and permissions per plan.",
+    "context": "The product needed to unlock features according to the plan purchased. Customers had to activate the license on their own, and the team had to manage all of them in one place.",
     "challenges": [
-      "Modeling granular permissions per feature without exploding schema complexity",
-      "Token activation flow with expiration and single-use invalidation",
-      "Admin panel with complete CRUDs without a pre-made admin framework"
+      "Controlling permission for each feature without making the database too complex",
+      "Creating activation tokens that expire and work only once",
+      "Building a complete admin panel without a ready-made framework"
     ],
     "learnings": [
-      "Never store tokens in plain text. Even activation tokens must be hashed",
-      "Audit log in a separate table for each permission mutation is essential for support"
+      "A token is never stored in plain text, not even an activation one",
+      "A separate log of every permission change is essential for support"
     ],
     "metrics": [],
     "demonstrates": [
-      "Single-use activation tokens",
-      "Bit-flag permissions instead of junction table"
+      "Single-use activation token",
+      "Permissions as bit flags"
     ],
     "decisions": [
       {
-        "title": "Single-use activation tokens",
-        "reasoning": "Tokens generated at sale, hashed in the database, valid for N days. After use, marked as consumed. Prevents reuse and is easy to audit."
+        "title": "Single-use activation token",
+        "reasoning": "The token is generated at the sale, stored as a hash and valid for a set number of days. Once used, it is marked and does not work again. It is also simple to audit."
       },
       {
-        "title": "Bit-flag permissions instead of junction table",
-        "reasoning": "Permission count is fixed and small (<64). Bit-flag simplifies verification queries and reduces joins."
+        "title": "Permissions as bit flags",
+        "reasoning": "There are few permissions, under 64, and the number is fixed. Bit flags make the check simpler and reduce the joins a junction table would need."
       }
     ],
-    "tradeoffs": "Bit-flag makes adding new permissions more rigid. Accepted given that the feature set is stable and small.",
-    "implementation": ".NET 8 + EF Core + PostgreSQL. Tokens with SHA-256 + salt hash. JWT for authenticated sessions with permission claims. REST controllers with policy-based authorization.",
+    "tradeoffs": "With bit flags, creating a new permission takes more work. That is acceptable because the features are few and rarely change.",
+    "implementation": "A .NET 8 API with EF Core and PostgreSQL. Tokens use a salted SHA-256 hash. The session is a JWT that carries the permissions, and the REST endpoints authorize by policy.",
     "narrative": [],
+    "key_point": "The single-use token: it expires, works only once and is never stored in plain text.",
+    "flow": [
+      "The sale creates an activation token, stored only as a hash.",
+      "The customer uses the token, and the API checks that it is still valid and consumes it.",
+      "With the permissions of the plan, the API opens a JWT session.",
+      "When someone changes a permission in the panel, the change goes to the audit log."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Licenciamento de serviços",
+      "tagline": "Ativação por token de uso único e permissões por plano.",
+      "summary": "Controla o acesso às funcionalidades de cada plano, com ativação feita pelo próprio cliente e gestão central das licenças.",
+      "context": "O produto precisava liberar funcionalidades conforme o plano contratado. O cliente devia ativar a licença sozinho, e a equipe, administrar todas em um lugar só.",
+      "challenges": [
+        "Controlar a permissão de cada funcionalidade sem complicar demais o banco",
+        "Criar tokens de ativação que expiram e só funcionam uma vez",
+        "Fazer um painel administrativo completo sem usar um framework pronto"
+      ],
+      "learnings": [
+        "Token nunca fica em texto puro, nem o de ativação",
+        "Um log separado com cada mudança de permissão é indispensável para o suporte"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "Token de ativação de uso único",
+          "reasoning": "O token é gerado na venda, guardado como hash e vale por um número definido de dias. Depois de usado, fica marcado e não funciona de novo. Também é simples de auditar."
+        },
+        {
+          "title": "Permissões em bit flags",
+          "reasoning": "São poucas permissões, menos de 64, e o número é fixo. Bit flags deixam a verificação mais simples e reduzem os joins que uma tabela de junção pediria."
+        }
+      ],
+      "tradeoffs": "Com bit flags, criar uma permissão nova é mais trabalhoso. É aceitável porque as funcionalidades são poucas e mudam pouco.",
+      "implementation": "API em .NET 8 com EF Core e PostgreSQL. Os tokens usam hash SHA-256 com salt. A sessão é um JWT que leva as permissões, e os endpoints REST autorizam por policy.",
+      "narrative": [],
+      "key_point": "O token de uso único: ele expira, só funciona uma vez e nunca é guardado em texto puro.",
+      "flow": [
+        "A venda gera um token de ativação, guardado apenas como hash.",
+        "O cliente usa o token, e a API confere se ele ainda vale e o consome.",
+        "Com as permissões do plano, a API abre uma sessão JWT.",
+        "Quando alguém muda uma permissão no painel, a mudança fica na auditoria."
+      ]
+    }
   },
   {
     "id": "transactional-email-microservice",
     "type": "project",
-    "title": "Transactional Email Microservice",
+    "title": "Transactional email microservice",
     "domain": "Backend Engineering",
-    "summary": "Decoupled microservice with message queue, reused across multiple products without code changes.",
+    "summary": "One email service for several products. Senders publish to a queue and keep working when the email provider goes down.",
     "slug": "/work/transactional-email-microservice",
     "technologies": [
       "Python",
@@ -602,38 +941,81 @@
       "retry-failure-simulator",
       "event-processing-pipeline"
     ],
-    "tagline": "Queue-based decoupled microservice for email delivery",
-    "context": "Multiple company products needed to send transactional emails (confirmation, notification, alerts). Each product had its own duplicated implementation.",
+    "tagline": "A queue-based email service shared by several products.",
+    "context": "Several of the company's products sent confirmation, notification and alert emails, and each one had its own implementation.",
     "challenges": [
-      "Completely decoupling email sending from product business logic",
-      "Ensuring reliable delivery even when the SMTP provider is unavailable",
-      "Supporting dynamic templates without requiring a deployment for each content change"
+      "Taking email sending out of the logic of each product",
+      "Delivering even when the SMTP provider is down",
+      "Changing the content of an email without needing a deploy"
     ],
     "learnings": [
-      "Dead letter queue is essential. Without it, failed emails are silently lost",
-      "Rate limiting on the consumer prevents SMTP provider bans from burst sending"
+      "Without the dead letter queue, an email that fails disappears without anyone knowing",
+      "Limiting the pace of the consumer keeps the provider from blocking it for sending too many messages"
     ],
     "metrics": [],
     "demonstrates": [
-      "Message queue as the public interface",
-      "Templates stored separately"
+      "The queue is the only way in",
+      "Templates stored in the database"
     ],
     "decisions": [
       {
-        "title": "Message queue as the public interface",
-        "reasoning": "Producers publish to the queue and are unaffected by SMTP unavailability. The consumer processes at the provider's rate, with automatic retry."
+        "title": "The queue is the only way in",
+        "reasoning": "The products publish to the queue and are not affected when SMTP goes down. The consumer sends at the pace of the provider and tries again when it fails."
       },
       {
-        "title": "Templates stored separately",
-        "reasoning": "Templates in the database allow content changes without deployment. Producers send only the data payload."
+        "title": "Templates stored in the database",
+        "reasoning": "The content changes without a deploy. The products send only the data that goes into the template."
       }
     ],
-    "tradeoffs": "Asynchronous delivery means the sender doesn't immediately know if the email was sent. Acceptable for transactional emails where seconds of latency is tolerated.",
-    "implementation": "Python consumer reading from RabbitMQ queue, rendering Jinja2 templates, sending via SMTP with exponential retry. Dead letter queue for persistent failures with operational alerting.",
+    "tradeoffs": "Sending is asynchronous, so whoever publishes does not know right away whether the email went out. For transactional email, a few seconds of delay are acceptable.",
+    "implementation": "A Python consumer reads the RabbitMQ queue, builds the email with Jinja2 templates and sends it over SMTP. If it fails, it tries again at growing intervals. Whatever keeps failing goes to a dead letter queue, with an alert to operations.",
     "narrative": [],
+    "key_point": "The queue: it is the only interface products know about, so an SMTP outage does not affect them.",
+    "flow": [
+      "A product publishes only the email data to the queue and moves on.",
+      "The consumer reads the message and builds the email with the template from the database.",
+      "The email goes out over SMTP. If that fails, it retries at growing intervals.",
+      "Whatever keeps failing goes to another queue, with an alert to operations."
+    ],
     "interaction_prompt": "",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Microsserviço de email transacional",
+      "tagline": "Um serviço de email por fila, reaproveitado por vários produtos.",
+      "summary": "Um único serviço de email para vários produtos. Quem envia publica em uma fila e não para quando o provedor de email cai.",
+      "context": "Vários produtos da empresa enviavam emails de confirmação, notificação e alerta, e cada um tinha a própria implementação.",
+      "challenges": [
+        "Tirar o envio de email de dentro da lógica de cada produto",
+        "Entregar mesmo quando o provedor SMTP está fora do ar",
+        "Mudar o conteúdo de um email sem precisar de deploy"
+      ],
+      "learnings": [
+        "Sem a dead letter queue, o email que falha some sem ninguém saber",
+        "Limitar o ritmo do consumidor evita que o provedor bloqueie o envio por excesso de mensagens"
+      ],
+      "demonstrates": [],
+      "decisions": [
+        {
+          "title": "A fila é a única porta de entrada",
+          "reasoning": "Os produtos publicam na fila e não são afetados quando o SMTP cai. O consumidor envia no ritmo do provedor e tenta de novo quando falha."
+        },
+        {
+          "title": "Templates guardados no banco",
+          "reasoning": "O conteúdo muda sem deploy. Os produtos mandam só os dados que entram no template."
+        }
+      ],
+      "tradeoffs": "O envio é assíncrono, então quem publica não sabe na hora se o email saiu. Para email transacional, alguns segundos de atraso são aceitáveis.",
+      "implementation": "Um consumidor em Python lê a fila do RabbitMQ, monta o email com templates Jinja2 e envia por SMTP. Se falhar, tenta de novo em intervalos cada vez maiores. O que continua falhando vai para uma dead letter queue, com alerta para a operação.",
+      "narrative": [],
+      "key_point": "A fila: ela é a única interface que os produtos conhecem, então uma queda do SMTP não os afeta.",
+      "flow": [
+        "Um produto publica na fila só os dados do email e segue em frente.",
+        "O consumidor lê a mensagem e monta o email com o template do banco.",
+        "O envio sai por SMTP. Se falhar, ele tenta de novo em intervalos maiores.",
+        "O que continua falhando vai para outra fila, com alerta para a operação."
+      ]
+    }
   }
 ]

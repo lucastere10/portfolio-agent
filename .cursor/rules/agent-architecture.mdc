@@ -14,7 +14,7 @@ Antes de alterar KB, instruction, orquestração ou retrieval, leia:
 
 ## Decisões travadas
 
-- Fonte editorial: **`portfolio/content/**`** (MDX + meta)
+- Fonte editorial: **`portfolio-web/content/**`** (MDX + meta)
 - KB: artefato derivado em `src/knowledge_base/data/`
 - Stack: FastAPI + Google ADK + catálogo in-memory
 - Sem embeddings/vector DB nesta wave

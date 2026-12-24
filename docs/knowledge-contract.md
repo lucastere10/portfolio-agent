@@ -15,7 +15,7 @@ Contrato de sincronização entre o conteúdo editorial do **portfolio** e a bas
 
 | Papel | Onde |
 |-------|------|
-| Fonte editorial | `portfolio/content/**` (`meta.json` + `pt-BR.mdx` + `en.mdx`) |
+| Fonte editorial | `portfolio-web/content/**` (`meta.json` + `pt-BR.mdx` + `en.mdx`) |
 | Artefato do agent | `portfolio-agent/src/knowledge_base/data/*.json` |
 | Schema runtime | `portfolio-agent/src/domain/models.py` (`KBEntry` + extensões) |
 
@@ -34,12 +34,13 @@ Schemas de referência no portfolio (não duplicar Zod em Python — espelhar ca
 
 | Decisão | Detalhe |
 |---------|---------|
-| Canônico no catálogo | **en** — `en.mdx` alimenta campos textuais do `KBEntry` |
+| Canônico no catálogo | **en** — `en.mdx` alimenta os campos textuais do `KBEntry` |
+| Português | `pt-BR.mdx` alimenta `KBEntry.pt` (`LocalizedText`), com os mesmos campos |
 | Validação | Sync **exige** `en.mdx` + `pt-BR.mdx` + `meta.json` por slug; falha se faltar |
-| Profile | Gera `about_en` a partir de about EN; opcionalmente `about_pt` a partir de PT (sem apagar links) |
+| Profile | `headline`, `lead`, `about`, `specialties` e `availability` em `_en` e `_pt`, todos vindos das páginas home, about e contact |
 | Persona / voz | **Fora do generate-kb na A1** — curadoria humana; A2 completa `*_pt` |
 
-Runtime do chat continua respondendo no idioma do usuário; fatos do catálogo vêm do entry EN.
+O chat responde no idioma do usuário com as palavras do site nesse idioma: `KBEntry.localized(campo, idioma)` usa o português quando existe e o inglês como reserva. A busca pontua os dois idiomas e fica com o maior.
 
 ---
 
@@ -128,7 +129,7 @@ Fonte: `content/labs/<slug>/`.
 
 | Artefato | A1 | A2 |
 |----------|----|----|
-| `profile.json` | Atualizar `name`, `about_en`, `specialties` (de `focusAreas[].title`), manter `links` / `availability` se já existirem | `about_pt` se útil |
+| `profile.json` | Tudo gerado do site, exceto `links` (o email vem da página de contato) | — |
 | `persona.json` | **não** sobrescrever voice/boundaries/hooks | Completar `*_pt` (focus, highlights, boundaries) |
 | `skills.json` | União ordenada de todas as `stack`/`technologies` do catálogo gerado (dedupe) | — |
 
@@ -141,6 +142,9 @@ decisions: list[{ title: str, reasoning: str }]  # default []
 tradeoffs: str                                     # default ""
 implementation: str                                # default ""
 narrative: list[str]                               # default []
+key_point: str                                     # diagram.highlight, sem "Em destaque,"
+flow: list[str]                                    # diagram.trace, o caminho passo a passo
+pt: LocalizedText                                  # os mesmos textos em português
 ```
 
 `format_entry_details` (A1 mínimo): incluir até 2 `decisions`, `tradeoffs` (1 linha), `implementation` (1–2 frases), `narrative` (labs, até 4 linhas). Refino de prompt/overview fica na **A2**.
@@ -168,7 +172,7 @@ Não inventar related para IDs que não existem no catálogo gerado.
 | Item | Escolha |
 |------|---------|
 | Path | `portfolio-agent/scripts/generate_kb.py` |
-| Content dir | `PORTFOLIO_CONTENT_DIR` ou default `../portfolio/content` (sibling) |
+| Content dir | `PORTFOLIO_CONTENT_DIR` ou default `../portfolio-web/content` (aceita também `../portfolio/content`) |
 | Parser | frontmatter YAML via `python-frontmatter` **ou** PyYAML + split `---`; **não** compilar body MDX |
 | Output | `src/knowledge_base/data/{projects,personal_projects,labs}.json` + `profile.json` (factual) + `skills.json` |
 | Sort | entries por `id`; keys JSON estáveis (`sort_keys` / ordem de campos fixa no dump) |
@@ -187,7 +191,7 @@ Após generate, `ai-agents-adk.challenges` (ou `implementation`) deve continuar/
 
 **Inclui**
 
-- Schema + generate catálogo (19 slugs) + profile/skills
+- Schema + generate catálogo (um item por diretório do site; 22 em dezembro de 2026) + profile/skills
 - Wire compacto dos novos campos em `format_entry_details`
 - Docs: atualizar `content-gap.md`; README how-to sync
 - `--check` local (content em `portfolio/`; não é gate do CI deste repo — A5 usa pytest offline)
@@ -207,7 +211,7 @@ Após generate, `ai-agents-adk.challenges` (ou `implementation`) deve continuar/
 2. Mudança editorial → portfolio `content/` → `generate_kb.py`.
 3. Não adicionar entry só no JSON do agent.
 4. Não inventar métricas/techs; só MDX/meta.
-5. Após generate, smoke: `load_catalog()` size == 19; re-rodar subset baseline cases 5–7 se agent up (não bloqueante).
+5. Após generate, smoke: `load_catalog()` com um item por diretório do site; re-rodar subset baseline cases 5–7 se agent up (não bloqueante).
 
 ---
 
