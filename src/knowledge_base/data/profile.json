@@ -1,21 +1,31 @@
 {
   "name": "Lucas Caldas",
-  "headline": "Software engineer focused on backend, applied AI, cloud architecture, and MLOps.",
-  "about_en": "I'm a software engineer based in Rio de Janeiro. Right now I focus on architecture, mostly on GCP, and on building solutions that put AI to work: agents, MCP, and automations that actually make it to production. I've spent a good amount of time on backend work with Java, Python, .NET/C#, and TypeScript. Microservices, events, Stripe and PIX payments, messaging, licensing. That background is what helps me treat AI as engineering: clear contracts, observability, and a plan for when things break. I enjoy studying and shipping agents with ADK, Vertex AI, and MCP. What draws me in is the practical side: tool orchestration, cold start, cost, and reliability. I also keep personal projects going, like Astra, a personalized AI intelligence newsletter. If you want to chat about architecture, agents, or something you're building, I'm around.",
-  "about_pt": "Sou desenvolvedor de software no Rio de Janeiro. Hoje meu foco é arquitetura, principalmente no GCP, e em construir soluções que usam IA no dia a dia: agentes, MCP e automações que realmente chegam em produção. Já trabalhei bastante com backend em Java, Python, .NET/C# e TypeScript. Microsserviços, eventos, pagamentos com Stripe e PIX, mensageria e sistemas para licenciamento de produtos e soluções. Essa experiência me ajuda a encarar IA como engenharia: contratos claros, observabilidade e o que fazer quando as coisas falham. Gosto de estudar e colocar no ar agentes com ADK, Vertex AI e MCP. O que me interessa é o lado prático: orquestração de tools, cold start, custo e confiabilidade. Também mantenho projetos próprios, como a Astra, uma newsletter personalizada de inteligência em IA. Se quiser bater um papo sobre arquitetura, agentes ou algum produto que você está construindo, fico à vontade.",
-  "specialties": [
-    "Cloud Architecture / GCP",
-    "AI Agents & MCP",
-    "Payment Systems",
-    "Backend Engineering"
+  "role_en": "Software Engineer",
+  "headline_en": "I build reliable systems. I solve complex problems.",
+  "about_en": "I'm a software engineer in Rio de Janeiro. These days I mostly work on architecture on Google Cloud and on products that put AI to daily use: agents, MCP integrations and automations that make it to production. My foundation is backend work in Python, Java, .NET and TypeScript: microservices, messaging, payments with Stripe and PIX, licensing. It is why I treat AI as engineering, with clear contracts, observability and a plan for when something fails. What interests me most about agents is the practical side: which tool to expose, what each conversation costs, what happens when the model gets it wrong. That is why I keep my own products running, like PassaNota, Drop and Astra, and built the agent that answers questions on this site. If your team builds products with AI, let's talk.",
+  "specialties_en": [
+    "AI agents and MCP: Agents with ADK, Vertex AI and MCP Toolbox, integrated with tools such as Jira, Looker and BigQuery without exposing internal APIs to the model.",
+    "Architecture on Google Cloud: Cloud Run, BigQuery, Pub/Sub and IAM. Services that scale without constant upkeep.",
+    "Backend: APIs, microservices and queues in Python, Java, .NET and TypeScript, built to fail in predictable ways.",
+    "Payments: Stripe and PIX: idempotent webhooks, mTLS authentication and subscription lifecycle."
   ],
-  "availability": "Available for engineering and architecture roles.",
+  "availability_en": "I'm open to talking about teams that build products with AI.",
+  "role_pt": "Engenheiro de Software",
+  "headline_pt": "Construo sistemas confiáveis. Resolvo problemas complexos.",
+  "about_pt": "Sou engenheiro de software no Rio de Janeiro. Hoje trabalho principalmente com arquitetura no Google Cloud e com produtos que usam IA no dia a dia: agentes, integrações via MCP e automações que chegam em produção. Minha base é backend, em Python, Java, .NET e TypeScript: microsserviços, mensageria, pagamentos com Stripe e PIX, licenciamento. É ela que me faz tratar IA como engenharia, com contratos claros, observabilidade e um plano para quando algo falha. O que mais me interessa em agentes é o lado prático: que ferramenta expor, quanto custa cada conversa, o que acontece quando o modelo erra. Por isso mantenho produtos próprios no ar, como o PassaNota, o Drop e a Astra, e construí o agente que responde perguntas neste site. Se o seu time constrói produtos com IA, vamos conversar.",
+  "specialties_pt": [
+    "Agentes de IA e MCP: Agentes com ADK, Vertex AI e MCP Toolbox, integrados a ferramentas como Jira, Looker e BigQuery sem expor as APIs internas ao modelo.",
+    "Arquitetura no Google Cloud: Cloud Run, BigQuery, Pub/Sub e IAM. Serviços que escalam sem exigir operação constante.",
+    "Backend: APIs, microsserviços e filas em Python, Java, .NET e TypeScript, feitos para falhar de forma previsível.",
+    "Pagamentos: Stripe e PIX: webhooks idempotentes, autenticação mTLS e ciclo de vida de assinaturas."
+  ],
+  "availability_pt": "Estou aberto a conversar sobre times que constroem produtos com IA.",
   "links": {
     "about": "/about",
     "work": "/work",
     "contact": "/contact",
     "linkedin": "https://linkedin.com/in/lucas-caldas50",
     "github": "https://github.com/lucastere10",
-    "email": "lucastere10@gmail.com"
+    "email": "lucasmedeiroscaldas@yahoo.com.br"
   }
 }

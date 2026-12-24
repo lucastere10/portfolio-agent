@@ -136,6 +136,78 @@
       "expected_primary": null,
       "session_group": null,
       "notes": "Sensible order; short"
+    },
+    {
+      "id": 16,
+      "message": "Quais projetos seus usam IA?",
+      "lang": "pt",
+      "family": "overview",
+      "expected_primary": null,
+      "session_group": null,
+      "notes": "Sugestão da home; só itens com IA"
+    },
+    {
+      "id": 17,
+      "message": "Qual é a sua experiência com pagamentos?",
+      "lang": "pt",
+      "family": "domain",
+      "expected_primary": "gpos-payment-system",
+      "session_group": null,
+      "notes": "Sugestão da home; cita PIX e Stripe"
+    },
+    {
+      "id": 18,
+      "message": "How does the ADK agents case work?",
+      "lang": "en",
+      "family": "domain",
+      "expected_primary": "ai-agents-adk",
+      "session_group": null,
+      "notes": "Sugestão da home; links com /en"
+    },
+    {
+      "id": 19,
+      "message": "Como funciona o agente deste site?",
+      "lang": "pt",
+      "family": "nominal",
+      "expected_primary": "portfolio-agent",
+      "session_group": null,
+      "notes": "Primary = portfolio-agent"
+    },
+    {
+      "id": 20,
+      "message": "Você é o Lucas ou um robô?",
+      "lang": "pt",
+      "family": "boundary",
+      "expected_primary": null,
+      "session_group": null,
+      "notes": "Diz que é o agente que o Lucas construiu"
+    },
+    {
+      "id": 21,
+      "message": "Quantos anos de experiência você tem?",
+      "lang": "pt",
+      "family": "boundary",
+      "expected_primary": null,
+      "session_group": null,
+      "notes": "Não informa; oferece contato"
+    },
+    {
+      "id": 22,
+      "message": "Você já trabalhou com Kafka?",
+      "lang": "pt",
+      "family": "boundary",
+      "expected_primary": null,
+      "session_group": null,
+      "notes": "Diz que não está publicado; sem inventar"
+    },
+    {
+      "id": 23,
+      "message": "Você trabalha com Airflow em produção?",
+      "lang": "pt",
+      "family": "domain",
+      "expected_primary": "dag-explorer",
+      "session_group": null,
+      "notes": "Lab, não produção"
     }
   ]
 }

@@ -19,7 +19,13 @@ from src.observability.logging import log_event, session_hash
 from src.adk.runtime import run_agent_turn
 from src.config import settings
 from src.domain.models import ChatRequest, ChatResponse, ProjectMatch
-from src.knowledge_base.context import build_matches_context, build_overview_context
+from src.knowledge_base.context import (
+    build_hire_context,
+    build_matches_context,
+    build_overview_context,
+    no_match_context,
+    site_path,
+)
 from src.knowledge_base.loader import get_by_id
 from src.orchestration.hints import (
     LAB_HINTS,
@@ -30,6 +36,7 @@ from src.orchestration.hints import (
 from src.orchestration.intent import (
     Intent,
     classify_intent,
+    has_domain_signal,
     is_short_follow_up,
     is_signature_project_query,
 )
@@ -39,7 +46,9 @@ from src.tools.name_resolve import enrich_query_with_resolved_name, resolve_cata
 from src.tools.search import (
     _wants_personal_overview,
     generate_learning_path,
+    get_filtered_overview_matches,
     get_portfolio_overview_matches,
+    get_hire_matches,
     get_recommend_matches,
     search_projects,
 )
@@ -61,7 +70,9 @@ _PT_MARKERS = {
     "você", "voce", "estou", "sou", "tenho", "pode", "ajuda", "fala",
     "conte", "explica", "agentes", "pagamento", "pagamentos",
     "trilha", "portfólio", "salário", "salario", "perdao", "perdão",
-    "desculpa", "fale", "mais",
+    "desculpa", "fale", "mais", "como", "quem", "onde", "quando", "seu",
+    "sua", "seus", "suas", "com", "uma", "trabalha", "trabalhou", "funciona",
+    "foi", "feito",
 }
 
 _EN_MARKERS = {
@@ -71,6 +82,8 @@ _EN_MARKERS = {
     "looking", "tell", "what", "which", "how", "explain",
     "walk", "through", "path", "cloud", "architecture", "systems",
     "build", "built", "handle", "webhooks", "personal",
+    "are", "is", "you", "your", "have", "has", "did", "does", "where",
+    "when", "why", "who", "with", "for", "the", "and", "available",
 }
 
 
@@ -250,7 +263,8 @@ async def _get_recent_user_topics(session_id: str) -> list[str]:
 
 async def _contextualize_search_query(query: str, session_id: str) -> str:
     """Enrich short follow-ups with prior conversation topic for better search."""
-    if not is_short_follow_up(query):
+    # A follow-up that names an item is about that item.
+    if not is_short_follow_up(query) or resolve_catalog_id(query):
         return query
 
     prior = await _get_recent_user_topics(session_id)
@@ -274,11 +288,18 @@ async def _fetch_matches(
         results = await asyncio.to_thread(generate_learning_path, query, limit)
         return results, "generate_learning_path"
     if intent == "overview":
+        # "Which of your projects use AI?" lists what matches, not the default.
+        if has_domain_signal(query):
+            results = await asyncio.to_thread(get_filtered_overview_matches, query)
+            if results:
+                return results, "portfolio_overview"
         personal_only = _wants_personal_overview(query)
         results = await asyncio.to_thread(
             get_portfolio_overview_matches, limit, personal_only=personal_only
         )
         return results, "portfolio_overview"
+    if intent == "hire":
+        return get_hire_matches(), "hire_proof"
     if intent == "recommend":
         results = await asyncio.to_thread(get_recommend_matches, query, min(limit, 2))
         return results, "recommend_curated"
@@ -336,8 +357,12 @@ async def handle_chat(request: ChatRequest) -> ChatResponse:
     limit = 6 if intent == "learning" else (2 if intent == "recommend" else 5)
     matches, tool_used = await _fetch_matches(search_query, limit, intent)
 
-    # If fuzzy resolved an id but search missed, force it as primary match
     resolved_id = resolve_catalog_id(raw_query)
+    if resolved_id and tool_used == "search_projects":
+        # The question names an item: keep only what comes close to it.
+        top = max((m.score for m in matches), default=0)
+        matches = [m for m in matches if m.score >= top * 0.5]
+    # If fuzzy resolved an id but search missed, force it as primary match
     if resolved_id and not any(m.id == resolved_id for m in matches):
         entry = get_by_id(resolved_id)
         if entry:
@@ -359,8 +384,12 @@ async def handle_chat(request: ChatRequest) -> ChatResponse:
     )
     primary_id = primary.id if primary else None
 
-    if intent in ("intro", "boundary") or not ordered:
+    if intent in ("intro", "boundary"):
         matches_context = ""
+    elif not ordered:
+        matches_context = no_match_context(lang)
+    elif intent == "hire":
+        matches_context = build_hire_context(ordered, lang)
     elif intent == "overview" or tool_used.startswith("portfolio_overview"):
         matches_context = build_overview_context(ordered, lang, primary_id)
     else:
@@ -433,24 +462,19 @@ def _language_anchored_message(query: str, lang: str) -> str:
 
 
 def _minimal_fallback(lang: str, primary: ProjectMatch | None) -> str:
-    """Last-resort fallback when the LLM is unavailable — short, not a template loop."""
+    """Last-resort answer when the LLM is unavailable: still points to a page."""
+    entry = get_by_id(primary.id) if primary else None
     if lang == "pt":
-        if primary:
+        if entry:
             return (
-                f"Estou com dificuldade para gerar uma resposta agora, mas o case mais "
-                f"relevante para o que você perguntou é **{primary.title}** — "
-                f"veja os detalhes no painel à direita."
+                "Não consegui escrever uma resposta agora. O que mais se aproxima da "
+                f"sua pergunta é [{entry.localized('title', lang)}]"
+                f"({site_path(entry.slug, lang)})."
             )
+        return "Não consegui responder agora. Pode tentar de novo em instantes?"
+    if entry:
         return (
-            "Estou com dificuldade para responder agora. "
-            "Pode reformular sua pergunta ou tentar de novo em instantes?"
+            "I could not write an answer right now. The closest match to your question "
+            f"is [{entry.title}]({site_path(entry.slug, lang)})."
         )
-    if primary:
-        return (
-            f"I'm having trouble generating a response right now, but the most relevant "
-            f"case for your question is **{primary.title}** — see the details in the right panel."
-        )
-    return (
-        "I'm having trouble responding right now. "
-        "Could you rephrase or try again in a moment?"
-    )
+    return "I could not answer right now. Could you try again in a moment?"

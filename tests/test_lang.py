@@ -24,6 +24,8 @@ def test_resolve_lang_sticky_on_weak_signal():
 def test_resolve_lang_strong_overrides_session():
     assert resolve_lang("Tell me about your AI agents work", "pt") == "en"
     assert resolve_lang("Me fala dos seus projetos", "en") == "pt"
+    assert resolve_lang("Are you available for a role in Berlin?", None) == "en"
+    assert resolve_lang("Como foi feito o case de email?", "en") == "pt"
 
 
 def test_strip_flattery_opening():

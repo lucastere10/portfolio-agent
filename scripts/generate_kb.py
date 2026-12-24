@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate portfolio-agent KB JSON from portfolio/content (A1)."""
+"""Generate portfolio-agent KB JSON from the site content (A1)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,14 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "src" / "knowledge_base" / "data"
-DEFAULT_CONTENT = ROOT.parent / "portfolio" / "content"
+# The site repository, under its current or former folder name.
+_SITE_DIRS = [ROOT.parent / name / "content" for name in ("portfolio-web", "portfolio")]
+DEFAULT_CONTENT = next((p for p in _SITE_DIRS if p.is_dir()), _SITE_DIRS[0])
 
 # Allow running without installing the package editable.
 sys.path.insert(0, str(ROOT))
 
-from src.domain.models import KBEntry  # noqa: E402
+from src.domain.models import KBEntry, LocalizedText  # noqa: E402
 
 _FM_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 
@@ -178,6 +180,59 @@ def _difficulty(entry_id: str, existing: dict[str, dict[str, Any]]) -> str:
     return "intermediate"
 
 
+_KEY_POINT_PREFIX = re.compile(r"^(?:Highlighted|Em destaque),\s*")
+
+
+def _diagram_text(fm: dict[str, Any]) -> dict[str, Any]:
+    """What the page's diagram highlights and the steps of its walkthrough."""
+    diagram = fm.get("diagram") or {}
+    point = _KEY_POINT_PREFIX.sub("", str(diagram.get("highlight") or ""))
+    return {
+        "key_point": point[:1].upper() + point[1:],
+        "flow": [str(step) for step in (diagram.get("trace") or [])],
+    }
+
+
+def _work_text(fm: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": str(fm["name"]),
+        "tagline": str(fm.get("tagline") or ""),
+        "summary": str(fm["impact"]),
+        "context": str(fm.get("context") or ""),
+        "challenges": [str(c) for c in (fm.get("challenges") or [])],
+        "learnings": [str(c) for c in (fm.get("learnings") or [])],
+        "decisions": _decisions(fm.get("decisions")),
+        "tradeoffs": str(fm.get("tradeoffs") or ""),
+        "implementation": str(fm.get("implementation") or ""),
+        **_diagram_text(fm),
+    }
+
+
+def _personal_text(fm: dict[str, Any]) -> dict[str, Any]:
+    overview = str(fm.get("overview") or "")
+    return {
+        "title": str(fm["name"]),
+        "tagline": str(fm.get("tagline") or ""),
+        "summary": overview,
+        "context": overview,
+        "challenges": [str(h) for h in (fm.get("highlights") or [])],
+        "learnings": [str(x) for x in (fm.get("learnings") or [])],
+        "demonstrates": [str(f) for f in (fm.get("features") or [])][:8],
+        "implementation": str(fm.get("technicalNotes") or ""),
+        **_diagram_text(fm),
+    }
+
+
+def _lab_text(fm: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "title": str(fm["title"]),
+        "tagline": str(fm["summary"])[:120],
+        "summary": str(fm["summary"]),
+        "demonstrates": [str(d) for d in (fm.get("demonstrates") or [])],
+        "narrative": [str(n) for n in (fm.get("narrative") or [])],
+    }
+
+
 def build_work(
     content_dir: Path,
     existing: dict[str, dict[str, Any]],
@@ -199,26 +254,17 @@ def build_work(
             KBEntry(
                 id=slug,
                 type="project",
-                title=str(en["name"]),
                 domain=str(meta["domain"]),
-                summary=str(en["impact"]),
                 slug=f"/work/{slug}",
                 technologies=techs,
                 tags=tags,
                 categories=[str(meta["domain"])],
                 difficulty=_difficulty(slug, existing),  # type: ignore[arg-type]
                 featured=bool(meta.get("featured", False)),
-                related_projects=[],  # filled in second pass
-                tagline=str(en.get("tagline") or ""),
-                context=str(en.get("context") or ""),
-                challenges=[str(c) for c in (en.get("challenges") or [])],
-                learnings=[str(c) for c in (en.get("learnings") or [])],
                 metrics=_metrics(en.get("metrics")),  # type: ignore[arg-type]
                 demonstrates=demonstrates,
-                decisions=_decisions(en.get("decisions")),  # type: ignore[arg-type]
-                tradeoffs=str(en.get("tradeoffs") or ""),
-                implementation=str(en.get("implementation") or ""),
-                narrative=[],
+                **_work_text(en),
+                pt=LocalizedText(**_work_text(_read_locale(slug_dir, "pt-BR"))),
             )
         )
     return entries
@@ -238,38 +284,24 @@ def build_personal(
         assert slug == slug_dir.name
         techs = list(meta.get("stack") or [])
         tags = _tags_from_techs(slug, meta["domain"], techs)
-        overview = str(en.get("overview") or "")
         links = meta.get("links") or {}
-        highlights = [str(h) for h in (en.get("highlights") or [])]
-        features = [str(f) for f in (en.get("features") or [])]
-        learnings = [str(x) for x in (en.get("learnings") or [])]
         entries.append(
             KBEntry(
                 id=slug,
                 type="personal_project",
-                title=str(en["name"]),
                 domain=str(meta["domain"]),
-                summary=overview,
                 slug=f"/projects/{slug}",
                 technologies=techs,
                 tags=tags,
                 categories=[str(meta["domain"]), "Personal Projects"],
                 difficulty=_difficulty(slug, existing),  # type: ignore[arg-type]
                 featured=bool(meta.get("featured", False)),
-                related_projects=[],
-                tagline=str(en.get("tagline") or ""),
-                context=overview,
-                challenges=highlights,
-                learnings=learnings,
                 metrics=_metrics(en.get("metrics")),  # type: ignore[arg-type]
-                demonstrates=features[:8],
-                decisions=[],
-                tradeoffs="",
-                implementation=str(en.get("technicalNotes") or ""),
-                narrative=[],
                 demo_url=str(links.get("demo") or ""),
                 github_url=str(links.get("github") or ""),
                 repo_url=str(links.get("repo") or ""),
+                **_personal_text(en),
+                pt=LocalizedText(**_personal_text(_read_locale(slug_dir, "pt-BR"))),
             )
         )
     return entries
@@ -288,8 +320,6 @@ def build_labs(
         slug = meta["slug"]
         assert slug == slug_dir.name
         tags = [str(t).lower() for t in (meta.get("tags") or [])]
-        narrative_raw = en.get("narrative") or []
-        narrative = [str(n) for n in narrative_raw]
         techs = list(existing.get(slug, {}).get("technologies") or [])
         if not techs:
             techs = [t.replace("-", " ").title() for t in tags[:4]]
@@ -297,76 +327,44 @@ def build_labs(
             KBEntry(
                 id=slug,
                 type="lab",
-                title=str(en["title"]),
                 domain=str(meta["domain"]),
-                summary=str(en["summary"]),
                 slug=f"/labs/{slug}",
                 technologies=techs,
                 tags=sorted(set(tags)),
                 categories=[str(meta["domain"])],
                 difficulty=_difficulty(slug, existing),  # type: ignore[arg-type]
-                featured=False,
-                related_projects=[],
-                tagline=str(en.get("summary") or "")[:120],
-                context="",
-                challenges=[],
-                learnings=[],
-                metrics=[],
-                demonstrates=[str(d) for d in (en.get("demonstrates") or [])],
-                decisions=[],
-                tradeoffs="",
-                implementation="",
-                narrative=narrative,
                 interaction_prompt=str(en.get("interactionPrompt") or ""),
+                **_lab_text(en),
+                pt=LocalizedText(**_lab_text(_read_locale(slug_dir, "pt-BR"))),
             )
         )
     return entries
 
 
+def _paragraphs(raw: Any) -> str:
+    return " ".join(str(p) for p in raw) if isinstance(raw, list) else str(raw or "")
+
+
 def build_profile(content_dir: Path) -> dict[str, Any]:
-    about_dir = content_dir / "pages" / "about"
-    en = _parse_frontmatter(about_dir / "en.mdx")
-    pt = _parse_frontmatter(about_dir / "pt-BR.mdx")
+    """Every fact about Lucas comes from the site; only the links are kept."""
+    pages = content_dir / "pages"
     existing = _load_json(DATA_DIR / "profile.json") or {}
-    if not isinstance(existing, dict):
-        existing = {}
-    focus = en.get("focusAreas") or []
-    specialties = []
-    for f in focus:
-        if isinstance(f, dict) and f.get("title"):
-            specialties.append(str(f["title"]))
-    intro_en = en.get("intro") or []
-    about_en = (
-        " ".join(str(p) for p in intro_en) if isinstance(intro_en, list) else str(intro_en)
-    )
-    intro_pt = pt.get("intro") or []
-    about_pt = (
-        " ".join(str(p) for p in intro_pt) if isinstance(intro_pt, list) else str(intro_pt)
-    )
-    return {
-        "name": str(en.get("title") or existing.get("name") or "Lucas Caldas"),
-        "headline": existing.get(
-            "headline",
-            "Software engineer focused on backend, applied AI, cloud architecture, and MLOps.",
-        ),
-        "about_en": about_en or existing.get("about_en", ""),
-        "about_pt": about_pt or existing.get("about_pt", ""),
-        "specialties": specialties or existing.get("specialties", []),
-        "availability": existing.get(
-            "availability", "Available for engineering and architecture roles."
-        ),
-        "links": existing.get(
-            "links",
-            {
-                "about": "/about",
-                "work": "/work",
-                "contact": "/contact",
-                "linkedin": "https://linkedin.com/in/lucas-caldas50",
-                "github": "https://github.com/lucastere10",
-                "email": "lucastere10@gmail.com",
-            },
-        ),
-    }
+    profile: dict[str, Any] = {}
+    for lang, locale in (("en", "en"), ("pt", "pt-BR")):
+        about = _parse_frontmatter(pages / "about" / f"{locale}.mdx")
+        home = _parse_frontmatter(pages / "home" / f"{locale}.mdx")
+        profile.setdefault("name", str(about["title"]))
+        profile[f"role_{lang}"] = str(home["role"])
+        # What the site opens with, one sentence per line there.
+        profile[f"headline_{lang}"] = " ".join(home["headline"])
+        profile[f"about_{lang}"] = _paragraphs(about.get("intro"))
+        profile[f"specialties_{lang}"] = [
+            f"{f['title']}: {f['detail']}" for f in about.get("focusAreas") or []
+        ]
+        profile[f"availability_{lang}"] = str(home["contact"]["body"])
+    contact = _parse_frontmatter(pages / "contact" / "en.mdx")
+    profile["links"] = {**existing.get("links", {}), "email": str(contact["email"])}
+    return profile
 
 
 def build_skills(entries: list[KBEntry]) -> dict[str, Any]:
