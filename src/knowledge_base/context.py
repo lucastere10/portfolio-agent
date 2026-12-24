@@ -6,105 +6,163 @@ from src.domain.models import KBEntry, ProjectMatch
 from src.knowledge_base.loader import get_by_id
 
 
-def _type_label(entry: KBEntry, lang: str) -> str:
-    if entry.type == "personal_project":
-        return "Projeto pessoal" if lang == "pt" else "Personal project"
-    if entry.type == "project":
-        return "Projeto profissional" if lang == "pt" else "Work project"
-    return "Lab"
+_LABELS = {
+    "pt": {
+        "project": "Case",
+        "personal_project": "Produto próprio",
+        "lab": "Lab",
+        "summary": "Resumo",
+        "tagline": "Em uma frase",
+        "technologies": "Tecnologias",
+        "context": "Problema",
+        "challenges": "O que era difícil",
+        "highlights": "Pontos principais",
+        "decisions": "Decisões",
+        "tradeoffs": "Trade-offs",
+        "implementation": "Como foi construído",
+        "key_point": "Peça central",
+        "flow": "Caminho passo a passo",
+        "narrative": "O que o lab mostra",
+        "learnings": "O que aprendi",
+        "demonstrates": "O que faz",
+        "page": "página",
+        "demo": "produto no ar",
+        "code": "código",
+        "repo": "código da API",
+    },
+    "en": {
+        "project": "Case study",
+        "personal_project": "Own product",
+        "lab": "Lab",
+        "summary": "Summary",
+        "tagline": "In one sentence",
+        "technologies": "Technologies",
+        "context": "Problem",
+        "challenges": "What was hard",
+        "highlights": "Highlights",
+        "decisions": "Decisions",
+        "tradeoffs": "Trade-offs",
+        "implementation": "How it was built",
+        "key_point": "Key piece",
+        "flow": "Step by step",
+        "narrative": "What the lab shows",
+        "learnings": "What I learned",
+        "demonstrates": "What it does",
+        "page": "page",
+        "demo": "live product",
+        "code": "code",
+        "repo": "API code",
+    },
+}
 
 
-def _entry_links_line(entry: KBEntry, lang: str) -> str | None:
-    parts: list[str] = []
+def _labels(lang: str) -> dict[str, str]:
+    return _LABELS["pt" if lang == "pt" else "en"]
+
+
+def site_path(path: str, lang: str) -> str:
+    """Path of a page in the reply language: English pages live under /en."""
+    path = path if path.startswith("/") else f"/{path}"
+    return path if lang == "pt" else f"/en{path}"
+
+
+def _clip(text: str, limit: int) -> str:
+    """Whole sentences up to the limit; a hard cut only when the first is longer."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    end = max(text.rfind(mark, 0, limit) for mark in (". ", "? ", "! "))
+    if end > 0:
+        return text[: end + 1]
+    return text[: limit - 3].rstrip() + "..."
+
+
+def _entry_links_line(entry: KBEntry, lang: str) -> str:
+    label = _labels(lang)
+    parts = [f"[{label['page']}]({site_path(entry.slug, lang)})"]
     if entry.demo_url:
-        label = "demo" if lang == "en" else "demo"
-        parts.append(f"[{label}]({entry.demo_url})")
+        parts.append(f"[{label['demo']}]({entry.demo_url})")
     if entry.github_url:
-        label = "código" if lang == "pt" else "code"
-        parts.append(f"[{label}]({entry.github_url})")
-    elif entry.repo_url:
-        label = "repo" if lang == "en" else "repo"
-        parts.append(f"[{label}]({entry.repo_url})")
-    if entry.slug:
-        path = entry.slug if entry.slug.startswith("/") else f"/{entry.slug}"
-        label = "página" if lang == "pt" else "page"
-        parts.append(f"[{label}]({path})")
-    if not parts:
-        return None
+        parts.append(f"[{label['code']}]({entry.github_url})")
+    if entry.repo_url:
+        parts.append(f"[{label['repo']}]({entry.repo_url})")
     return "Links: " + " · ".join(parts)
 
 
 def format_entry_details(entry: KBEntry, lang: str, *, compact: bool = False) -> str:
-    """Context for a catalog entry. compact=True for related items."""
-    type_label = _type_label(entry, lang)
-    summary = entry.summary.strip()
-    if compact and len(summary) > 160:
-        summary = summary[:157].rstrip() + "..."
+    """Context for a catalog entry, in the site's own words for the language."""
+    label = _labels(lang)
 
+    def text(field: str):
+        return entry.localized(field, lang)
+
+    summary = _clip(text("summary"), 160 if compact else 420)
     lines = [
-        f"[{type_label}] {entry.title} (id: {entry.id})",
-        f"Domain: {entry.domain}",
-        f"Summary: {summary}",
+        f"[{label[entry.type]}] {text('title')} (id: {entry.id})",
+        f"{label['summary']}: {summary}",
     ]
     if entry.technologies:
-        lines.append(f"Technologies: {', '.join(entry.technologies[:8])}")
+        # The main entry lists all of them: a missing one reads as "not used".
+        shown = entry.technologies[:8] if compact else entry.technologies
+        lines.append(f"{label['technologies']}: {', '.join(shown)}")
+    lines.append(_entry_links_line(entry, lang))
 
-    links = _entry_links_line(entry, lang)
-    if links:
-        lines.append(links)
+    def bullets(name: str, items: list[str], limit: int) -> None:
+        if items:
+            lines.append(f"{label[name]}:")
+            lines.extend(f"  - {item}" for item in items[:limit])
 
     if compact:
-        if entry.learnings:
-            label = "Aprendizado:" if lang == "pt" else "Learning:"
-            lines.append(f"{label} {entry.learnings[0]}")
+        bullets("learnings", text("learnings"), 1)
         return "\n".join(lines)
 
-    if entry.tagline:
-        lines.append(f"Tagline: {entry.tagline}")
-    if entry.context and entry.context != entry.summary:
-        ctx = entry.context.strip()
-        if len(ctx) > 220:
-            ctx = ctx[:217].rstrip() + "..."
-        lines.append(f"Context: {ctx}")
-    if entry.challenges:
-        lines.append("Challenges:")
-        lines.extend(f"  - {c}" for c in entry.challenges[:3])
-    if entry.decisions:
-        lines.append("Decisions:")
-        for d in entry.decisions[:2]:
-            reasoning = d.reasoning
-            if len(reasoning) > 180:
-                reasoning = reasoning[:177].rstrip() + "..."
-            lines.append(f"  - {d.title}: {reasoning}")
-    if entry.tradeoffs:
-        tradeoffs = entry.tradeoffs.strip()
-        if len(tradeoffs) > 200:
-            tradeoffs = tradeoffs[:197].rstrip() + "..."
-        lines.append(f"Tradeoffs: {tradeoffs}")
-    if entry.implementation:
-        impl = entry.implementation.strip()
-        if len(impl) > 220:
-            impl = impl[:217].rstrip() + "..."
-        lines.append(f"Implementation: {impl}")
-    if entry.narrative:
-        lines.append("Narrative:")
-        lines.extend(f"  - {n}" for n in entry.narrative[:4])
-    if entry.learnings:
-        label = "Aprendizados:" if lang == "pt" else "Learnings:"
-        lines.append(label)
-        lines.extend(f"  - {learning}" for learning in entry.learnings[:3])
-    if entry.demonstrates:
-        lines.append(f"Demonstrates: {', '.join(entry.demonstrates[:5])}")
+    if text("tagline") and text("tagline") != text("summary"):
+        lines.append(f"{label['tagline']}: {text('tagline')}")
+    if text("context") and text("context") != text("summary"):
+        lines.append(f"{label['context']}: {_clip(text('context'), 280)}")
+    if text("key_point"):
+        lines.append(f"{label['key_point']}: {text('key_point')}")
+    bullets("flow", text("flow"), 5)
+    # Own products keep their highlights in this field, not difficulties.
+    is_product = entry.type == "personal_project"
+    bullets("highlights" if is_product else "challenges", text("challenges"), 4)
+    bullets(
+        "decisions",
+        [f"{d.title}: {_clip(d.reasoning, 220)}" for d in text("decisions")],
+        3,
+    )
+    if text("tradeoffs"):
+        lines.append(f"{label['tradeoffs']}: {_clip(text('tradeoffs'), 260)}")
+    if text("implementation"):
+        lines.append(f"{label['implementation']}: {_clip(text('implementation'), 640)}")
+    bullets("narrative", text("narrative"), 4)
+    bullets("learnings", text("learnings"), 3)
+    if entry.type != "project":
+        bullets("demonstrates", text("demonstrates"), 5)
 
     return "\n".join(lines)
 
 
-def format_overview_line(entry: KBEntry) -> str:
+def format_overview_line(entry: KBEntry, lang: str) -> str:
     """One-liner for portfolio browse context."""
-    tag = entry.tagline or entry.summary
-    if len(tag) > 90:
-        tag = tag[:87].rstrip() + "..."
-    return f"- {entry.title} ({entry.id}, {entry.domain}): {tag}"
+    line = _clip(entry.localized("tagline", lang) or entry.localized("summary", lang), 120)
+    return (
+        f"- [{_labels(lang)[entry.type]}] {entry.localized('title', lang)} "
+        f"({site_path(entry.slug, lang)}): {line}"
+    )
+
+
+def no_match_context(lang: str) -> str:
+    """Nothing on the site covers the question: the honest answer is short."""
+    if lang == "pt":
+        return (
+            "Nenhum item do site trata disso. Diga isso em uma frase, sem apontar um "
+            "case como se cobrisse o assunto, e ofereça a página de contato."
+        )
+    return (
+        "No item on the site covers this. Say so in one sentence, without pointing to "
+        "a case as if it did, and offer the contact page."
+    )
 
 
 def build_matches_context(
@@ -114,7 +172,7 @@ def build_matches_context(
 ) -> str:
     """Primary + at most one related entry."""
     if not matches:
-        return "Nenhum case encontrado." if lang == "pt" else "No matching cases found."
+        return no_match_context(lang)
 
     ordered: list[ProjectMatch] = []
     if primary_id:
@@ -139,13 +197,13 @@ def build_matches_context(
         is_primary = match.id == primary_id
         if lang == "pt":
             marker = (
-                "★ PRINCIPAL (destaque no painel à direita)"
+                "★ PRINCIPAL (estação acesa no mapa do site)"
                 if is_primary
                 else "- Relacionado"
             )
         else:
             marker = (
-                "★ PRIMARY (shown in right panel)"
+                "★ PRIMARY (station lit on the site map)"
                 if is_primary
                 else "- Related"
             )
@@ -164,19 +222,19 @@ def build_overview_context(
     _ = primary_id
     if lang == "pt":
         header = (
-            "MODO OVERVIEW — limite rígido: no máximo 4 frases no total (~80 palavras). "
-            "Formato: uma frase de enquadramento + até 4 nomes com meia linha. "
-            "PROIBIDO escrever um parágrafo por projeto. "
-            "PROIBIDO começar com Claro/Sure/Certainly. "
+            "MODO OVERVIEW: no máximo 80 palavras no total. "
+            "Formato: uma frase de enquadramento, depois até 4 itens da lista, "
+            "um por linha, com o nome em negrito e meia frase. "
+            "Se a pergunta tiver um filtro (por exemplo, IA), cite só o que atende ao filtro. "
             "Convide a aprofundar um item. "
             "NÃO diga que nenhum projeto foi encontrado se a lista abaixo não estiver vazia."
         )
     else:
         header = (
-            "OVERVIEW MODE — hard limit: at most 4 sentences total (~80 words). "
-            "Format: one framing sentence + up to 4 names with a half-line each. "
-            "FORBIDDEN: a paragraph per project. "
-            "FORBIDDEN openings: Claro/Sure/Certainly. "
+            "OVERVIEW MODE: at most 80 words in total. "
+            "Format: one framing sentence, then up to 4 items from the list, "
+            "one per line, name in bold and half a sentence. "
+            "If the question has a filter (for example, AI), name only what matches it. "
             "Invite them to go deeper on one item. "
             "Do NOT say that no projects were found if the list below is non-empty."
         )
@@ -186,13 +244,38 @@ def build_overview_context(
         entry = get_by_id(match.id)
         if entry is None:
             continue
-        lines.append(format_overview_line(entry))
+        lines.append(format_overview_line(entry, lang))
 
     body = "\n".join(lines) if lines else (
         "Nenhum item." if lang == "pt" else "No items."
     )
     label = "Destaques disponíveis:" if lang == "pt" else "Available highlights:"
     return f"{header}\n\n{label}\n{body}"
+
+
+def build_hire_context(matches: list[ProjectMatch], lang: str) -> str:
+    """For "why should I hire you": the promise of the site, and its proof."""
+    from src.knowledge_base.loader import get_profile
+
+    promise = get_profile().get(f"headline_{'pt' if lang == 'pt' else 'en'}", "")
+    if lang == "pt":
+        header = (
+            f"A PESSOA QUER SABER POR QUE CONFIAR NO LUCAS. A resposta do site é: {promise} "
+            "Comece por ela, em uma frase. Depois prove com um fato concreto de cada case "
+            "abaixo, com o link, e termine com a página de contato. No máximo 80 palavras. "
+            "NÃO diga que falta informação, NÃO se elogie e NÃO se compare com outras pessoas."
+        )
+    else:
+        header = (
+            f"THE VISITOR WANTS TO KNOW WHY TO TRUST LUCAS. The site's answer is: {promise} "
+            "Open with it, in one sentence. Then prove it with one concrete fact from each "
+            "case below, with its link, and close with the contact page. At most 80 words. "
+            "Do NOT say that information is missing, do NOT praise yourself and do NOT "
+            "compare yourself with other people."
+        )
+    entries = [entry for m in matches if (entry := get_by_id(m.id)) is not None]
+    details = [format_entry_details(entry, lang) for entry in entries]
+    return "\n\n".join([header, *details])
 
 
 def build_profile_context(lang: str) -> str:
@@ -203,52 +286,41 @@ def build_profile_context(lang: str) -> str:
     persona = get_persona()
     skills = get_skills()
 
-    name = profile.get("name", "Lucas Caldas")
-    about = profile.get(f"about_{lang}") or profile.get("about_en", "")
-    specialties = profile.get("specialties", [])
-    voice = persona.get(f"voice_{lang}", persona.get("voice_en", ""))
-    focus = persona.get(f"current_focus_{lang}", persona.get("current_focus_en", ""))
-    highlights = persona.get(
-        f"career_highlights_{lang}", persona.get("career_highlights_en", [])
-    )
-    preferred = persona.get(
-        f"preferred_projects_{lang}", persona.get("preferred_projects_en", [])
-    )
-    hooks = persona.get(
-        f"conversation_hooks_{lang}", persona.get("conversation_hooks_en", [])
-    )
-    boundaries = persona.get(f"boundaries_{lang}", persona.get("boundaries_en", []))
+    lang = "pt" if lang == "pt" else "en"
+
+    def persona_list(key: str) -> str:
+        return "\n".join(f"- {item}" for item in persona.get(f"{key}_{lang}", []))
+
+    specialties = "\n".join(f"- {s}" for s in profile.get(f"specialties_{lang}", []))
     techs = ", ".join(skills.get("technologies", [])[:15])
     links = profile.get("links") or {}
-    contact_path = "/en/contact" if lang == "en" else "/contact"
-    linkedin = links.get("linkedin") or "https://linkedin.com/in/lucas-caldas50"
-    github = links.get("github") or "https://github.com/lucastere10"
 
-    highlights_text = "\n".join(f"- {h}" for h in highlights[:4])
-    preferred_text = "\n".join(f"- {p}" for p in preferred[:5])
-    hooks_text = "\n".join(f"- {h}" for h in hooks[:3])
-    boundaries_text = "\n".join(f"- {b}" for b in boundaries[:4])
-
-    return f"""Name: {name}
-About: {about}
-Specialties: {', '.join(specialties)}
+    return f"""Name: {profile.get("name", "Lucas Caldas")}
+Role: {profile.get(f"role_{lang}", "")}
+What the site opens with: {profile.get(f"headline_{lang}", "")}
+About: {profile.get(f"about_{lang}", "")}
+Current focus: {persona.get(f"current_focus_{lang}", "")}
+Availability: {profile.get(f"availability_{lang}", "")}
 Technologies: {techs}
-Current focus: {focus}
-Voice: {voice}
 
-Links (always use markdown in replies):
-- LinkedIn: [{linkedin}]({linkedin})
-- GitHub: [{github}]({github})
-- Contact page: [{contact_path}]({contact_path})
+Specialties:
+{specialties}
 
-Preferred projects (use when recommending):
-{preferred_text}
+Highlights of my work:
+{persona_list("career_highlights")}
 
-Conversation hooks:
-{hooks_text}
+What to recommend, and to whom:
+{persona_list("preferred_projects")}
 
-Career highlights:
-{highlights_text}
+Voice: {persona.get(f"voice_{lang}", "")}
+
+Conversation:
+{persona_list("conversation_hooks")}
 
 Boundaries:
-{boundaries_text}"""
+{persona_list("boundaries")}
+
+Links:
+- LinkedIn: {links.get("linkedin", "")}
+- GitHub: {links.get("github", "")}
+- Contact page: {site_path("/contact", lang)}"""

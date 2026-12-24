@@ -14,6 +14,6 @@ async def chat(request: ChatRequest) -> ChatResponse:
     Conversational portfolio agent endpoint.
 
     Accepts a natural-language message and returns an assistant reply plus
-    structured project/lab recommendations for the frontend right panel.
+    project and lab matches the site lights up on its map.
     """
     return await handle_chat(request)

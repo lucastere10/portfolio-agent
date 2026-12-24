@@ -17,10 +17,19 @@ from src.tools.search import search_projects
         ("astra", "astra"),
         ("passa nota", "passanota"),
         ("drop", "drop"),
+        ("Como funciona o agente deste site?", "portfolio-agent"),
+        ("Como o MCP Toolbox controla o acesso?", "ai-agents-adk"),
+        ("Mostra um lab sobre MCP", "mcp-explorer"),
+        ("E com PIX?", "gpos-payment-system"),
+        ("Fluxo de pessoas", "computer-vision-analytics"),
     ],
 )
 def test_resolve_catalog_id(query: str, expected_id: str):
     assert resolve_catalog_id(query) == expected_id
+
+
+def test_alias_matches_whole_words_only():
+    assert resolve_catalog_id("Como funciona o PixiJS no Quark?") != "gpos-payment-system"
 
 
 def test_enrich_appends_id():

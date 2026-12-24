@@ -32,11 +32,33 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     ),
     "drop": ("drop analytics",),
     "quark": ("quark sim", "quark simulation"),
+    "portfolio-agent": (
+        "agente do portfólio",
+        "agente do portfolio",
+        "agente deste site",
+        "agente do site",
+        "agente desse site",
+        "portfolio agent",
+        "site agent",
+        "agent on this site",
+        "agent for this site",
+        "este agente",
+        "this agent",
+        "como você foi feito",
+        "como você foi construído",
+        "how were you built",
+        "how were you made",
+    ),
     "ai-agents-adk": (
         "adk",
         "ai agents",
         "agentes adk",
         "agentes de ia",
+        "mcp toolbox",
+    ),
+    "ai-delivery-workspace": (
+        "workspace de delivery",
+        "delivery workspace",
     ),
     "mcp-explorer": ("mcp", "mcp explorer", "mcp lab"),
     "payment-integration-platform": (
@@ -44,6 +66,26 @@ _ALIASES: dict[str, tuple[str, ...]] = {
         "payment platform",
         "plataforma de pagamento",
     ),
+    "gpos-payment-system": ("pix", "mtls", "gpos"),
+    "computer-vision-analytics": (
+        "fluxo de pessoas",
+        "people flow",
+        "visão computacional",
+        "computer vision",
+    ),
+    "budget-diarization-platform": (
+        "orçamento por dia",
+        "orçamento mensal",
+        "monthly budget",
+        "diarização",
+    ),
+    "transactional-email-microservice": (
+        "email transacional",
+        "email por fila",
+        "transactional email",
+        "microsserviço de email",
+    ),
+    "service-licensing-system": ("licenciamento", "licensing"),
 }
 
 _FUZZY_THRESHOLD = 0.72
@@ -61,10 +103,15 @@ def resolve_catalog_id(query: str) -> str | None:
     if not normalized or len(normalized) < 3:
         return None
 
+    # The query names an item: whole words, so "pix" does not match "pixijs".
     for entry_id, aliases in _ALIASES.items():
         for alias in aliases:
-            if alias == normalized or alias in normalized or normalized in alias:
+            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", normalized):
                 return entry_id
+    # The query is the beginning or a piece of a name.
+    for entry_id, aliases in _ALIASES.items():
+        if any(normalized in alias for alias in aliases):
+            return entry_id
 
     catalog = get_all()
     best_id: str | None = None
@@ -74,6 +121,7 @@ def resolve_catalog_id(query: str) -> str | None:
             _normalize(entry.id.replace("-", " ")),
             _normalize(entry.id),
             _normalize(entry.title),
+            _normalize(entry.pt.title),
             _normalize(entry.slug.split("/")[-1] if entry.slug else ""),
         }
         for cand in candidates:

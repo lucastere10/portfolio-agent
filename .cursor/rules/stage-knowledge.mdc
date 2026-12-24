@@ -16,7 +16,7 @@ Gap: [`docs/content-gap.md`](docs/content-gap.md).
 
 ## Regras
 
-- Fonte editorial é `portfolio/content/**`, não os JSONs deste repo.
+- Fonte editorial é `portfolio-web/content/**`, não os JSONs deste repo.
 - Seguir [`docs/knowledge-contract.md`](docs/knowledge-contract.md) (mapeamento work / personal / labs alinhado aos schemas Zod).
 - Personal projects: `overview`→summary, `highlights`→challenges, `technicalNotes`→implementation — não campos de work.
 - Após A1: mudanças de cases/labs → no portfolio, depois `generate_kb.py`.

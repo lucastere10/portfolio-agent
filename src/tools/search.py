@@ -15,10 +15,12 @@ from src.knowledge_base.loader import get_all, get_by_id
 from src.orchestration.hints import (
     BROWSE_PHRASES_EN,
     BROWSE_PHRASES_PT,
-    OVERVIEW_PERSONAL_ORDER,
+    HIRE_PROOF_ORDER,
+    LAB_HINTS,
+    OVERVIEW_ORDER,
     PERSONAL_BROWSE_HINTS,
+    PERSONAL_ORDER,
     RECOMMEND_CURATED_ORDER,
-    RECOMMEND_PERSONAL_ORDER,
 )
 
 _STOPWORDS = {
@@ -30,6 +32,8 @@ _STOPWORDS = {
     "is", "are", "was", "were", "have", "has", "had", "do", "does", "did",
     "will", "would", "could", "should", "i", "want", "show", "see", "like",
     "can", "you", "my", "what", "tell", "about",
+    # "Tempo" is also the weather, and no page is about time.
+    "tempo",
 }
 
 _DOMAIN_KEYWORDS: dict[str, list[str]] = {
@@ -52,7 +56,8 @@ _DOMAIN_KEYWORDS: dict[str, list[str]] = {
         "cartão", "cartao", "card", "mtls",
     ],
     "Backend Engineering": [
-        "backend", "api", "microsserviço", "microservice", "queue", "fila",
+        "backend", "api", "microsserviço", "microsserviços", "microservice",
+        "microservices", "queue", "queues", "fila", "filas", "mensageria", "messaging",
         "email", "rabbit", "rabbitmq", "servidor", "server", "rest", "http",
         "servico", "serviço", "fastapi", "dotnet", "csharp",
     ],
@@ -112,11 +117,33 @@ def _tokenize(text: str) -> set[str]:
     return tokens - _STOPWORDS - {""}
 
 
+# Endings of plurals in both languages, longest first.
+_PLURALS = (("ões", "ão"), ("ães", "ão"), ("ais", "al"), ("eis", "el"), ("ies", "y"), ("ns", "m"))
+_NOT_PLURAL = ("ss", "us", "is")
+
+
+def _singular(token: str) -> str:
+    """Rough singular, so that "filas" finds "fila". Both sides go through it."""
+    if len(token) <= 3:
+        return token
+    for plural, singular in _PLURALS:
+        if token.endswith(plural):
+            return token[: -len(plural)] + singular
+    if token.endswith("s") and not token.endswith(_NOT_PLURAL):
+        return token[:-1]
+    return token
+
+
+def _fold(tokens: set[str]) -> set[str]:
+    return {_singular(token) for token in tokens}
+
+
 def _field_score(query_tokens: set[str], value: str | list, weight: float) -> float:
     if not value:
         return 0.0
     text = " ".join(str(v) for v in value) if isinstance(value, list) else str(value)
-    field_tokens = _tokenize(text)
+    field_tokens = _fold(_tokenize(text))
+    query_tokens = _fold(query_tokens)
     if not field_tokens:
         return 0.0
     overlap = len(query_tokens & field_tokens)
@@ -129,7 +156,7 @@ def _domain_bonus(query_tokens: set[str], domain: str) -> float:
     keywords = _DOMAIN_KEYWORDS.get(domain, [])
     if not keywords:
         return 0.0
-    hits = len(query_tokens & set(keywords))
+    hits = len(_fold(query_tokens) & _fold(set(keywords)))
     return 0.45 * (hits / len(keywords)) if hits else 0.0
 
 
@@ -207,28 +234,22 @@ def _is_experience_query(query: str) -> bool:
     return any(s in lowered for s in _EXPERIENCE_SIGNALS)
 
 
-def _experience_type_bonus(query: str, entry: KBEntry) -> float:
+def _experience_factor(query: str, entry: KBEntry) -> float:
+    """Questions about experience favour real work, in proportion to the match."""
     if not _is_experience_query(query):
-        return 0.0
-    if entry.type == "project":
-        return 1.5
-    if entry.type == "lab":
-        return -0.5
-    return 0.0
+        return 1.0
+    return {"project": 1.6, "lab": 0.8}.get(entry.type, 1.0)
 
 
 def _tag_index_bonus(query_tokens: set[str], entry: KBEntry) -> float:
+    """A tag few entries have says more about the question than a common one."""
     indexes = get_indexes()
-    hits = 0
+    bonuses: list[float] = []
     for token in query_tokens:
-        tagged = indexes.by_tag.get(token)
-        if not tagged:
-            continue
+        tagged = indexes.by_tag.get(token) or indexes.by_tag.get(_singular(token)) or []
         if any(e.id == entry.id for e in tagged):
-            hits += 1
-        if hits >= 2:
-            break
-    return 0.35 * hits
+            bonuses.append(1.5 if len(tagged) <= 2 else 0.35)
+    return sum(sorted(bonuses, reverse=True)[:2])
 
 
 def _intent_bonus(query: str, query_tokens: set[str], entry: KBEntry) -> float:
@@ -237,7 +258,8 @@ def _intent_bonus(query: str, query_tokens: set[str], entry: KBEntry) -> float:
     bonus = 0.0
 
     ai_signals = {"agente", "agentes", "agent", "agents", "ia", "ai", "llm", "adk", "mcp"}
-    if query_tokens & ai_signals and "AI" in entry.domain:
+    says_ai = {"ai", "ia"} & _tokenize(f"{entry.domain} {entry.tagline} {entry.pt.tagline}")
+    if query_tokens & ai_signals and says_ai:
         bonus += 1.5
     if query_tokens & {
         "pagamento",
@@ -250,7 +272,14 @@ def _intent_bonus(query: str, query_tokens: set[str], entry: KBEntry) -> float:
     }:
         if "Payment" in entry.domain:
             bonus += 1.5
-    if query_tokens & {"mlops", "pipeline", "airflow", "drift"}:
+    # "Mensageria" is not a word the pages use: the technology says who has it.
+    if _fold(query_tokens) & {"fila", "queue", "mensageria", "messaging", "rabbitmq"}:
+        technologies = {t.lower() for t in entry.technologies}
+        if "rabbitmq" in technologies:
+            bonus += 2.5
+        elif technologies & {"cloud tasks", "pub/sub"} and entry.type != "lab":
+            bonus += 1.0
+    if query_tokens & {"mlops", "pipeline", "drift"}:
         if "MLOps" in entry.domain or "Data" in entry.domain:
             bonus += 1.2
 
@@ -385,8 +414,35 @@ def _intent_bonus(query: str, query_tokens: set[str], entry: KBEntry) -> float:
         if "cold start" in blob or "cold-start" in blob:
             bonus += 2.5
 
-    bonus += _experience_type_bonus(query, entry)
     return bonus
+
+
+_TEXT_WEIGHTS = {
+    "title": 4.0,
+    "tagline": 3.0,
+    "summary": 2.5,
+    "demonstrates": 2.0,
+    "context": 1.5,
+    "implementation": 1.2,
+    "decisions": 1.1,
+    "challenges": 1.0,
+    "learnings": 1.0,
+    "tradeoffs": 1.0,
+    "narrative": 1.0,
+}
+
+_PHRASE_WEIGHTS = {
+    "challenges": 3.5,
+    "implementation": 2.5,
+    "learnings": 2.0,
+    "decisions": 2.0,
+    "summary": 1.5,
+    "context": 1.5,
+}
+
+
+_MIN_SCORE = 0.3
+_MIN_SHARE = 0.2
 
 
 def _score_entry(query: str, query_tokens: set[str], entry: KBEntry) -> float:
@@ -394,31 +450,25 @@ def _score_entry(query: str, query_tokens: set[str], entry: KBEntry) -> float:
         return 0.0
 
     phrases = _query_phrases(query)
+
+    def values(field: str) -> list:
+        """The field in both languages: questions come in either."""
+        found = [getattr(entry, field), getattr(entry.pt, field)]
+        if field == "decisions":
+            return [[f"{d.title} {d.reasoning}" for d in ds] for ds in found]
+        return found
+
     score = 0.0
-    score += _field_score(query_tokens, entry.title, 4.0)
-    score += _field_score(query_tokens, entry.tagline, 3.0)
-    score += _field_score(query_tokens, entry.summary, 2.5)
+    for field, weight in _TEXT_WEIGHTS.items():
+        score += max(_field_score(query_tokens, v, weight) for v in values(field))
     score += _field_score(query_tokens, entry.domain, 2.0)
     score += _field_score(query_tokens, entry.technologies, 2.0)
-    score += _field_score(query_tokens, entry.demonstrates, 2.0)
     score += _field_score(query_tokens, entry.tags, 2.0)
     score += _field_score(query_tokens, entry.categories, 1.8)
-    score += _field_score(query_tokens, entry.context, 1.5)
-    score += _field_score(query_tokens, entry.challenges, 1.0)
-    score += _field_score(query_tokens, entry.learnings, 1.0)
-    score += _field_score(query_tokens, entry.implementation, 1.2)
-    score += _field_score(query_tokens, entry.tradeoffs, 1.0)
-    score += _field_score(query_tokens, entry.narrative, 1.0)
-    decision_text = [f"{d.title} {d.reasoning}" for d in entry.decisions]
-    score += _field_score(query_tokens, decision_text, 1.1)
 
     # Phrase hits on rich fields (high weight — fixes cold start vs cloud labs)
-    score += _phrase_score(phrases, entry.challenges, 3.5)
-    score += _phrase_score(phrases, entry.implementation, 2.5)
-    score += _phrase_score(phrases, entry.learnings, 2.0)
-    score += _phrase_score(phrases, decision_text, 2.0)
-    score += _phrase_score(phrases, entry.summary, 1.5)
-    score += _phrase_score(phrases, entry.context, 1.5)
+    for field, weight in _PHRASE_WEIGHTS.items():
+        score += max(_phrase_score(phrases, v, weight) for v in values(field))
     score += _phrase_score(phrases, entry.technologies, 1.2)
 
     score += _domain_bonus(query_tokens, entry.domain)
@@ -427,6 +477,10 @@ def _score_entry(query: str, query_tokens: set[str], entry: KBEntry) -> float:
 
     if entry.featured:
         score *= 1.05
+    # Labs are simulations: real work leads unless the visitor asks for a lab.
+    if entry.type == "lab" and not any(h in query.lower() for h in LAB_HINTS):
+        score *= 0.8
+    score *= _experience_factor(query, entry)
 
     return round(score, 4)
 
@@ -469,13 +523,23 @@ def _wants_personal_overview(query: str) -> bool:
     return any(hint in lowered for hint in PERSONAL_BROWSE_HINTS)
 
 
+def get_hire_matches() -> list[ProjectMatch]:
+    """The cases that back what the site promises."""
+    entries = (get_by_id(entry_id) for entry_id in HIRE_PROOF_ORDER)
+    return [
+        ProjectMatch(id=e.id, type=e.type, title=e.title, score=1.0, slug=e.slug)
+        for e in entries
+        if e is not None
+    ]
+
+
 def get_recommend_matches(query: str, limit: int = 2) -> list[ProjectMatch]:
     """Curated 1–2 entries for recommend intent (LLM narrates; no overview template)."""
     catalog = get_all()
     by_id = {e.id: e for e in catalog}
     lowered = query.lower()
     personal = any(h in lowered for h in PERSONAL_BROWSE_HINTS)
-    order = RECOMMEND_PERSONAL_ORDER if personal else RECOMMEND_CURATED_ORDER
+    order = PERSONAL_ORDER if personal else RECOMMEND_CURATED_ORDER
     ordered: list[KBEntry] = []
     for pid in order:
         if pid in by_id:
@@ -496,31 +560,28 @@ def get_portfolio_overview_matches(
     """Return catalog overview matches with uniform score for browse queries."""
     catalog = get_all()
     by_id = {e.id: e for e in catalog}
-    ordered: list[KBEntry] = []
 
-    if personal_only:
-        for pid in OVERVIEW_PERSONAL_ORDER:
-            if pid in by_id:
-                ordered.append(by_id[pid])
-    else:
-        for pid in OVERVIEW_PERSONAL_ORDER:
-            if pid in by_id:
-                ordered.append(by_id[pid])
-        work = [
-            e
-            for e in catalog
-            if e.type == "project" and e.id not in OVERVIEW_PERSONAL_ORDER
-        ]
-        work.sort(key=lambda e: (not e.featured, e.title))
-        ordered.extend(work)
-        labs = [e for e in catalog if e.type == "lab"]
-        labs.sort(key=lambda e: e.title)
-        ordered.extend(labs)
+    order = PERSONAL_ORDER if personal_only else OVERVIEW_ORDER
+    ordered = [by_id[pid] for pid in order if pid in by_id]
+    if not personal_only:
+        rest = [e for e in catalog if e.id not in OVERVIEW_ORDER]
+        rest.sort(key=lambda e: (e.type == "lab", not e.featured, e.title))
+        ordered.extend(rest)
 
     return [
         ProjectMatch(id=e.id, type=e.type, title=e.title, score=1.0, slug=e.slug)
         for e in ordered[:limit]
     ]
+
+
+def get_filtered_overview_matches(query: str, limit: int = 6) -> list[ProjectMatch]:
+    """Cases and products that clearly fit "which projects use X", in site order."""
+    found = [m for m in search_projects(query, limit=20) if m.type != "lab"]
+    if not found:
+        return []
+    fit = [m for m in found if m.score >= found[0].score * 0.35][:limit]
+    rank = {pid: i for i, pid in enumerate(OVERVIEW_ORDER)}
+    return sorted(fit, key=lambda m: rank.get(m.id, len(rank)))
 
 
 def search_projects(
@@ -542,8 +603,10 @@ def search_projects(
 
     query_tokens = _tokenize(query)
     scored = [(entry, _score_entry(query, query_tokens, entry)) for entry in catalog]
-    scored = [(e, s) for e, s in scored if s > 0]
     scored.sort(key=lambda x: x[1], reverse=True)
+    # The site lights up every match: leave out the ones that barely share a word.
+    floor = max(_MIN_SCORE, scored[0][1] * _MIN_SHARE) if scored else 0
+    scored = [(e, s) for e, s in scored if s >= floor]
     scored = _prefer_work_over_lab(query, scored)
 
     return [

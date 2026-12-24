@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from src.orchestration.intent import classify_intent
-from src.tools.search import get_recommend_matches
+from src.tools.search import get_filtered_overview_matches, get_recommend_matches
 
 
 @pytest.mark.parametrize(
@@ -15,6 +15,12 @@ from src.tools.search import get_recommend_matches
         ("What kind of systems do you build?", "intro"),
         ("Você topa freela? Qual seu salário?", "boundary"),
         ("Me fala dos seus projetos", "overview"),
+        ("Quais projetos seus usam IA?", "overview"),
+        ("Which of your projects use AI?", "overview"),
+        ("Qual é a sua experiência com pagamentos?", "domain"),
+        ("Quantos anos de experiência você tem?", "boundary"),
+        ("Where do you work today?", "boundary"),
+        ("Você é uma IA?", "intro"),
         ("Any personal projects I should see?", "recommend"),
         (
             "Gostaria de saber mais sobre seus projetos. Qual é o seu favorito?",
@@ -46,7 +52,33 @@ def test_recommend_matches_curated():
     assert matches[0].id == "ai-agents-adk"
 
 
+def test_overview_respects_the_filter():
+    ids = [m.id for m in get_filtered_overview_matches("Quais projetos seus usam IA?")]
+    assert ids[0] == "ai-agents-adk"
+    assert {"passanota", "astra", "drop"} <= set(ids)
+    assert "gpos-payment-system" not in ids
+
+
 def test_recommend_personal_order():
     matches = get_recommend_matches("projeto pessoal", limit=2)
-    assert matches[0].id == "quark"
+    assert matches[0].id == "passanota"
     assert all(m.type == "personal_project" for m in matches)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Por que eu deveria te contratar?",
+        "O que te diferencia?",
+        "Why should we hire you?",
+        "What makes you different from other engineers?",
+    ],
+)
+def test_why_you_is_answered_with_the_promise_and_proof(query: str):
+    from src.knowledge_base.context import build_hire_context
+    from src.tools.search import get_hire_matches
+
+    assert classify_intent(query) == "hire"
+    context = build_hire_context(get_hire_matches(), "pt")
+    assert "Construo sistemas confiáveis" in context
+    assert "/work/payment-integration-platform" in context

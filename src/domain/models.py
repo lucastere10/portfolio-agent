@@ -15,6 +15,24 @@ class Decision(BaseModel):
     reasoning: str
 
 
+class LocalizedText(BaseModel):
+    """The site's own words in another language. Empty fields fall back to English."""
+
+    title: str = ""
+    tagline: str = ""
+    summary: str = ""
+    context: str = ""
+    challenges: list[str] = Field(default_factory=list)
+    learnings: list[str] = Field(default_factory=list)
+    demonstrates: list[str] = Field(default_factory=list)
+    decisions: list[Decision] = Field(default_factory=list)
+    tradeoffs: str = ""
+    implementation: str = ""
+    narrative: list[str] = Field(default_factory=list)
+    key_point: str = ""
+    flow: list[str] = Field(default_factory=list)
+
+
 class KBEntry(BaseModel):
     id: str
     type: Literal["project", "lab", "personal_project"]
@@ -38,10 +56,21 @@ class KBEntry(BaseModel):
     tradeoffs: str = ""
     implementation: str = ""
     narrative: list[str] = Field(default_factory=list)
+    key_point: str = ""
+    flow: list[str] = Field(default_factory=list)
     interaction_prompt: str = ""
     demo_url: str = ""
     github_url: str = ""
     repo_url: str = ""
+    pt: LocalizedText = Field(default_factory=LocalizedText)
+
+    def localized(self, field: str, lang: str):
+        """Value of a text field in the reply language."""
+        if lang == "pt":
+            value = getattr(self.pt, field)
+            if value:
+                return value
+        return getattr(self, field)
 
 
 class ChatMessage(BaseModel):

@@ -28,11 +28,11 @@ Smoke sem LLM: `python scripts/check_retrieval.py`
 A fonte editorial é o repo **portfolio** (`content/**`). Neste repo a KB em `src/knowledge_base/data/` é **gerada**:
 
 ```bash
-# default: ../portfolio/content
+# default: ../portfolio-web/content
 python scripts/generate_kb.py
 
 # ou:
-set PORTFOLIO_CONTENT_DIR=C:\path\to\portfolio\content
+set PORTFOLIO_CONTENT_DIR=C:\path\to\portfolio-web\content
 python scripts/generate_kb.py
 
 # só checar drift (exit 1 se diferir):
@@ -48,7 +48,7 @@ Não edite `projects.json` / `personal_projects.json` / `labs.json` na mão — 
 - **Conversas Multi-turno**: Mantém contexto de sessão por até 30 minutos
 - **Recomendações por catálogo**: Busca lexical (Jaccard + frases + indexes/tag/domínio) — sem embeddings
 - **Múltiplos Provedores de LLM**: Suporta Google Gemini e OpenAI
-- **Base de Conhecimento Integrada**: Catálogo gerado a partir de `portfolio/content` (`generate_kb.py`)
+- **Base de Conhecimento Integrada**: Catálogo gerado a partir de `portfolio-web/content` (`generate_kb.py`)
 - **Cache Inteligente**: Indexação em memória para buscas rápidas
 - **CORS Configurável**: Compatível com front-ends locais e remotos
 - **Cloud Run Ready**: Dockerfile otimizado para Google Cloud Platform
@@ -339,7 +339,7 @@ uv run python scripts/check_retrieval.py
 # Baseline conversacional — precisa agent em :8000 + Gemini
 uv run python scripts/run_baseline.py
 
-# Drift KB vs portfolio/content (local; content não está neste repo)
+# Drift KB vs portfolio-web/content (local; content não está neste repo)
 uv run python scripts/generate_kb.py --check
 ```
 

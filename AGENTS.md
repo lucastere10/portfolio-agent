@@ -19,7 +19,7 @@ Este arquivo é o índice operacional. O roadmap tem o detalhe (diagnóstico, fa
 
 | Tema | Escolha |
 |------|---------|
-| Fonte editorial | `portfolio/content/**` (MDX + meta) |
+| Fonte editorial | `portfolio-web/content/**` (MDX + meta) |
 | KB | Artefato derivado em `src/knowledge_base/data/` |
 | Stack | FastAPI + Google ADK + catálogo in-memory |
 | Embeddings / vector DB | Fora desta wave (D0–A5) |
@@ -41,7 +41,7 @@ Este arquivo é o índice operacional. O roadmap tem o detalhe (diagnóstico, fa
 |-------|----------|
 | **D0** | Docs + AGENTS + Cursor rules (done) |
 | **A0** | Baseline conversacional (golden queries) (done) — ver `docs/baseline/` |
-| **A1** | Sync KB ← `portfolio/content/` (done) — `scripts/generate_kb.py` |
+| **A1** | Sync KB ← `portfolio-web/content/` (done) — `scripts/generate_kb.py` |
 | **A2** | Qualidade de resposta (done) — overview curto, persona PT, few-shots |
 | **A3** | Orquestração (done) — intent, intro sem matches, tools slim — `docs/orchestration.md` |
 | **A4** | Retrieval lexical + indexes reais (done) — phrases, experience bias, `check_retrieval.py` |

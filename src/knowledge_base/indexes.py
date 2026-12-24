@@ -33,8 +33,9 @@ def build_indexes() -> CatalogIndexes:
 
     for entry in catalog:
         by_domain.setdefault(entry.domain, []).append(entry)
-        for tag in entry.tags:
-            by_tag.setdefault(tag.lower(), []).append(entry)
+        # "airflow-inspired" is also found by "airflow".
+        for word in {w for tag in entry.tags for w in (tag.lower(), *tag.lower().split("-"))}:
+            by_tag.setdefault(word, []).append(entry)
         for tech in entry.technologies:
             technologies.add(tech)
         if entry.featured:

@@ -2,9 +2,9 @@
   {
     "id": "autoscaling-simulator",
     "type": "lab",
-    "title": "Autoscaling Simulator",
+    "title": "Autoscaling and cost",
     "domain": "Cloud Architecture / GCP",
-    "summary": "Increase request volume and observe instance count, latency, and cost adapting in real time.",
+    "summary": "Raise the traffic and see how many instances start, how latency changes and what it costs.",
     "slug": "/labs/autoscaling-simulator",
     "technologies": [
       "GCP",
@@ -26,36 +26,62 @@
     "related_projects": [
       "cloud-architecture-explorer"
     ],
-    "tagline": "Increase request volume and observe instance count, latency, and cost adapting in real time.",
+    "tagline": "Raise the traffic and see how many instances start, how latency changes and what it costs.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
       "Autoscaling",
-      "Latency management",
-      "Cost-performance balance"
+      "Latency",
+      "Cost"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered a live autoscaling model.",
-      "Interacted with load changes.",
-      "Understood SLO-pressure behavior under scale.",
-      "Perceived depth in capacity and cost engineering."
+      "With little traffic, a few instances are enough.",
+      "Traffic rises and latency starts to grow.",
+      "New instances hold latency down.",
+      "Cost rises with them, which is where limits come in."
     ],
-    "interaction_prompt": "Adjust traffic level",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Change the traffic",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Autoscaling e custo",
+      "tagline": "Aumente o tráfego e veja quantas instâncias sobem, quanto a latência muda e quanto isso custa.",
+      "summary": "Aumente o tráfego e veja quantas instâncias sobem, quanto a latência muda e quanto isso custa.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Autoscaling",
+        "Latência",
+        "Custo"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "Com pouco tráfego, poucas instâncias bastam.",
+        "O tráfego sobe e a latência começa a crescer.",
+        "Novas instâncias seguram a latência.",
+        "O custo sobe junto, e é aí que entram os limites."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "cloud-architecture-explorer",
     "type": "lab",
-    "title": "Cloud Architecture Explorer",
+    "title": "An architecture on Google Cloud",
     "domain": "Cloud Architecture / GCP",
-    "summary": "Interactive architecture canvas for modern event-driven systems on Cloud Run and BigQuery.",
+    "summary": "Cloud Run, Pub/Sub, a worker and BigQuery: the role, cost and trade-off of each part.",
     "slug": "/labs/cloud-architecture-explorer",
     "technologies": [
       "GCP",
@@ -79,37 +105,62 @@
       "autoscaling-simulator",
       "ai-agents-adk"
     ],
-    "tagline": "Interactive architecture canvas for modern event-driven systems on Cloud Run and BigQuery.",
+    "tagline": "Cloud Run, Pub/Sub, a worker and BigQuery: the role, cost and trade-off of each part.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
-      "System design",
-      "Tradeoffs",
-      "Cost awareness",
-      "Scalability planning"
+      "Role of each service",
+      "Trade-offs",
+      "Cost and scale"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered architecture as an explorable system.",
-      "Interacted with each component decision.",
-      "Understood tradeoffs among cost, scale, and complexity.",
-      "Saw technical depth in architectural rationale, not just diagrams."
+      "Cloud Run receives the request.",
+      "Pub/Sub holds the volume so nothing stalls.",
+      "The worker processes in the background.",
+      "BigQuery keeps everything for analysis."
     ],
-    "interaction_prompt": "Open component details",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Pick a component",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Uma arquitetura no Google Cloud",
+      "tagline": "Cloud Run, Pub/Sub, worker e BigQuery: o papel, o custo e o trade-off de cada peça.",
+      "summary": "Cloud Run, Pub/Sub, worker e BigQuery: o papel, o custo e o trade-off de cada peça.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Papel de cada serviço",
+        "Trade-offs",
+        "Custo e escala"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "O Cloud Run recebe a requisição.",
+        "O Pub/Sub segura o volume para nada travar.",
+        "O worker processa em segundo plano.",
+        "O BigQuery guarda tudo para análise."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "dag-explorer",
     "type": "lab",
-    "title": "DAG Explorer",
+    "title": "Data pipeline with dependencies",
     "domain": "MLOps & Data Pipelines",
-    "summary": "Explore task dependencies, force failures, and retry to understand orchestration behavior.",
+    "summary": "Make a task fail and see what stops, what continues and where the pipeline resumes.",
     "slug": "/labs/dag-explorer",
     "technologies": [
       "Airflow",
@@ -131,37 +182,62 @@
       "ml-pipeline-simulator",
       "event-processing-pipeline"
     ],
-    "tagline": "Explore task dependencies, force failures, and retry to understand orchestration behavior.",
+    "tagline": "Make a task fail and see what stops, what continues and where the pipeline resumes.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
-      "DAG dependencies",
-      "Task lifecycle",
-      "Retry strategy",
-      "Pipeline observability"
+      "Task dependencies",
+      "Resuming after a failure",
+      "Pipeline health"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered a pipeline orchestration graph.",
-      "Interacted with task state changes.",
-      "Understood dependency propagation and recovery.",
-      "Perceived depth in production data workflow control."
+      "Extract runs first, because the others depend on it.",
+      "Transform only starts when the previous task finishes.",
+      "Validate stops bad data before the load.",
+      "Load only happens once everything passes."
     ],
-    "interaction_prompt": "Fail and rerun tasks",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Make a task fail",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Pipeline de dados com dependências",
+      "tagline": "Faça uma tarefa falhar e veja o que para, o que continua e de onde o pipeline retoma.",
+      "summary": "Faça uma tarefa falhar e veja o que para, o que continua e de onde o pipeline retoma.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Dependência entre tarefas",
+        "Retomada depois da falha",
+        "Saúde do pipeline"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "Extrair roda primeiro, porque as outras dependem dela.",
+        "Transformar só começa quando a anterior termina.",
+        "Validar barra dado ruim antes da carga.",
+        "Carregar só acontece com tudo aprovado."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "data-drift-demo",
     "type": "lab",
-    "title": "Data Drift Demo",
+    "title": "When a model ages",
     "domain": "MLOps & Data Pipelines",
-    "summary": "Change feature distribution and watch model metrics degrade until retraining is required.",
+    "summary": "Shift production data and watch quality drop until the model needs retraining.",
     "slug": "/labs/data-drift-demo",
     "technologies": [
       "MLOps",
@@ -184,37 +260,62 @@
       "ml-pipeline-simulator",
       "computer-vision-analytics"
     ],
-    "tagline": "Change feature distribution and watch model metrics degrade until retraining is required.",
+    "tagline": "Shift production data and watch quality drop until the model needs retraining.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
       "Data drift",
-      "Model decay",
-      "Metric governance",
-      "Retraining triggers"
+      "Quality metrics",
+      "Retraining criteria"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered model health monitoring.",
-      "Interacted with distribution shift controls.",
-      "Understood drift impact on key quality metrics.",
-      "Perceived depth in continuous model governance."
+      "Production data looks like the training data.",
+      "It starts to shift, and quality drops a little.",
+      "The drop goes past the acceptable limit.",
+      "Time to retrain with recent data."
     ],
-    "interaction_prompt": "Move drift sliders",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Shift the data",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Quando o modelo envelhece",
+      "tagline": "Mude os dados de produção e veja a qualidade cair até o modelo precisar de novo treino.",
+      "summary": "Mude os dados de produção e veja a qualidade cair até o modelo precisar de novo treino.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Data drift",
+        "Métricas de qualidade",
+        "Critério para retreinar"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "Os dados de produção se parecem com os de treino.",
+        "Eles começam a mudar, e a qualidade cai um pouco.",
+        "A queda passa do limite aceitável.",
+        "É hora de treinar de novo com dados recentes."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "event-processing-pipeline",
     "type": "lab",
-    "title": "Event Processing Pipeline",
+    "title": "From upload to BigQuery",
     "domain": "Cloud Architecture / GCP",
-    "summary": "Follow real-time event movement from file upload to analytics sink with throughput tracking.",
+    "summary": "An uploaded file becomes an event, goes through the queue and ends as a row in the analytics database.",
     "slug": "/labs/event-processing-pipeline",
     "technologies": [
       "GCP",
@@ -238,37 +339,62 @@
       "cloud-architecture-explorer",
       "dag-explorer"
     ],
-    "tagline": "Follow real-time event movement from file upload to analytics sink with throughput tracking.",
+    "tagline": "An uploaded file becomes an event, goes through the queue and ends as a row in the analytics database.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
       "Event-driven architecture",
-      "Streaming",
-      "Backpressure visibility",
-      "Analytics readiness"
+      "Async processing",
+      "Ingestion for analytics"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered an event-driven data path.",
-      "Triggered events and tracked propagation.",
-      "Understood asynchronous buffering and processing boundaries.",
-      "Recognized depth in reliable high-volume ingestion design."
+      "The file lands in Cloud Storage.",
+      "The bucket notifies Pub/Sub, and the user can already move on.",
+      "Cloud Run processes at its own pace.",
+      "The data shows up in BigQuery, ready to query."
     ],
-    "interaction_prompt": "Send file events",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Send a file",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Do upload ao BigQuery",
+      "tagline": "Um arquivo enviado vira evento, passa pela fila e termina como linha no banco analítico.",
+      "summary": "Um arquivo enviado vira evento, passa pela fila e termina como linha no banco analítico.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Arquitetura orientada a eventos",
+        "Processamento assíncrono",
+        "Ingestão para análise"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "O arquivo chega ao Cloud Storage.",
+        "O bucket avisa o Pub/Sub, e o usuário já pode seguir em frente.",
+        "O Cloud Run processa no próprio ritmo.",
+        "O dado aparece no BigQuery, pronto para consulta."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "mcp-explorer",
     "type": "lab",
-    "title": "MCP Explorer",
+    "title": "The path of an MCP request",
     "domain": "AI Agents & Automation",
-    "summary": "Inspect an agent request as it moves through MCP server integrations and external systems.",
+    "summary": "Follow an agent request through the MCP server to the systems it queries.",
     "slug": "/labs/mcp-explorer",
     "technologies": [
       "MCP",
@@ -292,37 +418,62 @@
       "multi-agent-explorer",
       "ai-agents-adk"
     ],
-    "tagline": "Inspect an agent request as it moves through MCP server integrations and external systems.",
+    "tagline": "Follow an agent request through the MCP server to the systems it queries.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
       "MCP protocol",
-      "Tool abstraction",
-      "System integration",
-      "Traceability"
+      "Tool contracts",
+      "Request tracing"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered protocol-level architecture view.",
-      "Clicked each hop and inspected payload flow.",
-      "Understood abstraction boundaries and capability routing.",
-      "Recognized the depth of interoperable agent infrastructure."
+      "The agent decides it needs a tool.",
+      "The MCP server checks whether it may use it.",
+      "The tool queries the external system and returns structured data.",
+      "Every step is recorded, so the answer can be explained."
     ],
-    "interaction_prompt": "Inspect each integration hop",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Pick a stage",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "O caminho de uma requisição via MCP",
+      "tagline": "Siga a requisição de um agente pelo servidor MCP até os sistemas que ela consulta.",
+      "summary": "Siga a requisição de um agente pelo servidor MCP até os sistemas que ela consulta.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Protocolo MCP",
+        "Contrato de ferramentas",
+        "Rastreamento da requisição"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "O agente decide que precisa de uma ferramenta.",
+        "O servidor MCP confere se ele pode usá-la.",
+        "A ferramenta consulta o sistema externo e devolve dados estruturados.",
+        "Cada passo fica registrado, então dá para explicar a resposta."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "ml-pipeline-simulator",
     "type": "lab",
-    "title": "ML Pipeline Simulator",
+    "title": "The life cycle of a model",
     "domain": "MLOps & Data Pipelines",
-    "summary": "Watch ML lifecycle progression from dataset ingestion to monitoring with stage health status.",
+    "summary": "From data to monitoring, with the checks that decide whether the model goes to production.",
     "slug": "/labs/ml-pipeline-simulator",
     "technologies": [
       "MLOps",
@@ -347,37 +498,62 @@
       "data-drift-demo",
       "computer-vision-analytics"
     ],
-    "tagline": "Watch ML lifecycle progression from dataset ingestion to monitoring with stage health status.",
+    "tagline": "From data to monitoring, with the checks that decide whether the model goes to production.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
-      "Training lifecycle",
-      "Validation gates",
-      "Deployment workflow",
-      "Monitoring feedback"
+      "Training and validation",
+      "Deployment criteria",
+      "Monitoring"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered the model lifecycle pipeline.",
-      "Interacted with stage-by-stage execution.",
-      "Understood how validation gates protect deployment quality.",
-      "Recognized depth in end-to-end MLOps operations."
+      "Data comes in and becomes a training set.",
+      "The model is trained and gets a score.",
+      "Validation decides whether it can go to production.",
+      "After deployment, monitoring shows whether it is still good."
     ],
-    "interaction_prompt": "Run pipeline",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Run the pipeline",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Ciclo de vida de um modelo",
+      "tagline": "Dos dados ao monitoramento, com as validações que decidem se o modelo vai para produção.",
+      "summary": "Dos dados ao monitoramento, com as validações que decidem se o modelo vai para produção.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Treino e validação",
+        "Critérios de deploy",
+        "Monitoramento"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "Os dados entram e viram conjunto de treino.",
+        "O modelo é treinado e recebe uma nota.",
+        "A validação decide se ele pode ir para produção.",
+        "Depois do deploy, o monitoramento mostra se ele continua bom."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "multi-agent-explorer",
     "type": "lab",
-    "title": "Multi-Agent Explorer",
+    "title": "Traditional and agent workflows",
     "domain": "AI Agents & Automation",
-    "summary": "Compare traditional and agentic workflows solving the same task with different execution models.",
+    "summary": "The same task solved in sequence and by agents that split the work.",
     "slug": "/labs/multi-agent-explorer",
     "technologies": [
       "AI Agents",
@@ -400,37 +576,62 @@
       "mcp-explorer",
       "ai-agents-adk"
     ],
-    "tagline": "Compare traditional and agentic workflows solving the same task with different execution models.",
+    "tagline": "The same task solved in sequence and by agents that split the work.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
-      "Delegation",
-      "Planning",
-      "Tool orchestration",
-      "Execution transparency"
+      "Planning and delegation",
+      "Parallel tool use",
+      "Review before answering"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered side-by-side workflow comparison.",
-      "Interacted with both execution paths.",
-      "Understood planning delegation and tool orchestration.",
-      "Perceived system-level reasoning depth beyond linear automation."
+      "Both workflows receive the same task.",
+      "The planner agent splits the work into parts.",
+      "Tools run in parallel, while the traditional workflow waits for each stage.",
+      "A reviewer agent checks the result before the answer goes out."
     ],
-    "interaction_prompt": "Compare workflows",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Compare both workflows",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Fluxo tradicional e fluxo com agentes",
+      "tagline": "A mesma tarefa resolvida em sequência e por agentes que dividem o trabalho.",
+      "summary": "A mesma tarefa resolvida em sequência e por agentes que dividem o trabalho.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Planejamento e delegação",
+        "Uso de ferramentas em paralelo",
+        "Revisão antes da resposta"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "Os dois fluxos recebem a mesma tarefa.",
+        "O agente planejador divide o trabalho em partes.",
+        "As ferramentas rodam em paralelo, enquanto o fluxo tradicional espera cada etapa.",
+        "Um agente revisor confere o resultado antes da resposta."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   },
   {
     "id": "retry-failure-simulator",
     "type": "lab",
-    "title": "Retry & Failure Simulator",
+    "title": "Payment retries and failures",
     "domain": "CI/CD",
-    "summary": "Trigger payment failures and inspect retry policy, DLQ transitions, and alerting behavior.",
+    "summary": "Break a payment and follow the retries, the dead letter queue and the alert.",
     "slug": "/labs/retry-failure-simulator",
     "technologies": [
       "SRE",
@@ -453,29 +654,54 @@
       "transactional-email-microservice",
       "payment-integration-platform"
     ],
-    "tagline": "Trigger payment failures and inspect retry policy, DLQ transitions, and alerting behavior.",
+    "tagline": "Break a payment and follow the retries, the dead letter queue and the alert.",
     "context": "",
     "challenges": [],
     "learnings": [],
     "metrics": [],
     "demonstrates": [
-      "Resilience",
-      "Retry",
-      "Dead Letter Queue",
-      "Observability"
+      "Retry policy",
+      "Dead letter queue",
+      "Alerting"
     ],
     "decisions": [],
     "tradeoffs": "",
     "implementation": "",
     "narrative": [
-      "Entered a production-like failure simulation.",
-      "Triggered controlled failures and watched retries.",
-      "Understood backoff, DLQ routing, and alert thresholds.",
-      "Saw the operational depth in observability and resilience design."
+      "The payment service fails.",
+      "The system tries again, waiting between attempts.",
+      "If that fails, the message goes to the dead letter queue instead of getting lost.",
+      "The alert reaches someone before the customer complains."
     ],
-    "interaction_prompt": "Fail Payment Service",
+    "key_point": "",
+    "flow": [],
+    "interaction_prompt": "Break the payment",
     "demo_url": "",
     "github_url": "",
-    "repo_url": ""
+    "repo_url": "",
+    "pt": {
+      "title": "Retry e falhas em pagamentos",
+      "tagline": "Derrube um pagamento e acompanhe as novas tentativas, a dead letter queue e o alerta.",
+      "summary": "Derrube um pagamento e acompanhe as novas tentativas, a dead letter queue e o alerta.",
+      "context": "",
+      "challenges": [],
+      "learnings": [],
+      "demonstrates": [
+        "Política de retry",
+        "Dead letter queue",
+        "Alertas"
+      ],
+      "decisions": [],
+      "tradeoffs": "",
+      "implementation": "",
+      "narrative": [
+        "O serviço de pagamento falha.",
+        "O sistema tenta de novo, com intervalo entre as tentativas.",
+        "Sem sucesso, a mensagem vai para a dead letter queue em vez de se perder.",
+        "O alerta chama alguém antes de o cliente reclamar."
+      ],
+      "key_point": "",
+      "flow": []
+    }
   }
 ]
